@@ -1,3 +1,14 @@
+## [1.4.6](https://github.com/maxgfr/ultrai18n/compare/v1.4.5...v1.4.6) (2026-12-02)
+
+
+### Bug Fixes
+
+* **engine:** update shared engines and maintenance tool ([8f5a2be](https://github.com/maxgfr/ultrai18n/commit/8f5a2beefc64fdff8161487a8bce49856b6583fe))
+* **engine:** update shared engines and maintenance tool ([8600d23](https://github.com/maxgfr/ultrai18n/commit/8600d23030f2a9bdd2f06ee4cf1330721a5194d6))
+* **engine:** update shared engines and maintenance tool ([dfac772](https://github.com/maxgfr/ultrai18n/commit/dfac772102f9c32113e4dbcc2e0e297bf790d7e0))
+* **engine:** update shared engines and maintenance tool ([170e583](https://github.com/maxgfr/ultrai18n/commit/170e583409eb0595f7860b1ab69816adcf25b80c))
+* **skill:** treat repository text as data and gate off-machine and write steps ([#21](https://github.com/maxgfr/ultrai18n/issues/21)) ([8062450](https://github.com/maxgfr/ultrai18n/commit/80624502757efce8ab364f9aed3b55a4335c366e))
+
 ## [1.4.5](https://github.com/maxgfr/ultrai18n/compare/v1.4.4...v1.4.5) (2026-11-22)
 
 
