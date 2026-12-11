@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@maxgfr/codeindex':
-        specifier: 2.32.3
-        version: 2.32.3
+        specifier: 2.32.4
+        version: 2.32.4
       '@maxgfr/webindex':
         specifier: https://codeload.github.com/maxgfr/webindex/tar.gz/d37d93986d1c2d00ccf27ae066e3aef1fb58dd4d
         version: webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/d37d93986d1c2d00ccf27ae066e3aef1fb58dd4d
@@ -363,8 +363,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@maxgfr/codeindex@2.32.3':
-    resolution: {integrity: sha512-ymDTlHVt8ultlPcLh0hV8w66fYqMTmmWnCiMueYCEJPFMMhMYXyWNcx0KbhCMBYRGSS8IeCzmS39+srm8go+pQ==}
+  '@maxgfr/codeindex@2.32.4':
+    resolution: {integrity: sha512-JR5JG2LA3s2UYyXe2bOvw96oFAfLTSEiV6m0gcAFlHP/ombeECt3oeUuoBz/uX3YbdXas8MXzOB7Cf30PWq/lg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -2186,7 +2186,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@maxgfr/codeindex@2.32.3': {}
+  '@maxgfr/codeindex@2.32.4': {}
 
   '@octokit/auth-token@6.0.0': {}
 
