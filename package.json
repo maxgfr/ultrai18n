@@ -45,8 +45,8 @@
     "engine:gate": "pnpm run typecheck && pnpm run test && pnpm run check:build && pnpm run eval && pnpm bench --ci && git diff --exit-code -- bench/REPORT.md bench/report.json && node skills/ultrai18n/scripts/ultrai18n.mjs census --repo . --json > /dev/null"
   },
   "devDependencies": {
-    "@maxgfr/codeindex": "2.32.4",
-    "@maxgfr/webindex": "https://codeload.github.com/maxgfr/webindex/tar.gz/d37d93986d1c2d00ccf27ae066e3aef1fb58dd4d",
+    "@maxgfr/codeindex": "2.32.5",
+    "@maxgfr/webindex": "https://codeload.github.com/maxgfr/webindex/tar.gz/4805e1d8f7c9a99258ec577a54aa1c6992e87a46",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/exec": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
