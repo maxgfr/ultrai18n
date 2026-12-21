@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@maxgfr/codeindex": "2.32.5",
-    "@maxgfr/webindex": "https://codeload.github.com/maxgfr/webindex/tar.gz/4805e1d8f7c9a99258ec577a54aa1c6992e87a46",
+    "@maxgfr/webindex": "https://codeload.github.com/maxgfr/webindex/tar.gz/7b01d90fbcf8c49fb10461e4d9cc6c9445ecb029",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/exec": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
