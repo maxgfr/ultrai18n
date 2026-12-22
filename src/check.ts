@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Inventory, Site } from './types'
 import { runCensus } from './census'
-import { languageOf, sameLocale } from './locale'
+import { localeLanguage, sameLocale } from './locale'
 import { slugify } from './extract/markdown'
 import { danglingSidecarKeys, type PluralFamily } from './plural'
 import { readStructuralReturns, unverifiedStructural } from './plural/verify'
@@ -216,9 +216,9 @@ function gateUnadjudicated(inv: Inventory, excused: Map<string, Exception>, stri
 
 function gateSourceLanguage(inv: Inventory, excused: Map<string, Exception>, minConfidence: number): Gate {
   // A detector knows languages, not regions: `fr-FR` has to be asked for as `fr`.
-  const from = inv.sourceLanguage ? languageOf(inv.sourceLanguage) : null
+  const from = inv.sourceLanguage ? localeLanguage(inv.sourceLanguage) : null
   const findings: Finding[] = []
-  if (from && from !== languageOf(inv.targetLanguage)) {
+  if (from && from !== localeLanguage(inv.targetLanguage)) {
     for (const site of inv.sites) {
       if (site.verdict !== 'translate') continue
       if (excused.has(site.siteKey)) continue
@@ -516,8 +516,8 @@ function gateCoherence(inv: Inventory, repo: string): Gate {
 
   // The repository's own statement about which language it is written in. The
   // one line whose miss contradicts every other change in the run.
-  const from = inv.sourceLanguage ? languageOf(inv.sourceLanguage) : null
-  if (from && from !== languageOf(inv.targetLanguage)) {
+  const from = inv.sourceLanguage ? localeLanguage(inv.sourceLanguage) : null
+  if (from && from !== localeLanguage(inv.targetLanguage)) {
     for (const rel of ['CONTRIBUTING.md', 'README.md', 'docs/CONTRIBUTING.md']) {
       const abs = join(repo, rel)
       if (!existsSync(abs)) continue

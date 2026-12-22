@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Site } from './types'
 import { detect, pathWordLanguage, type Lang } from './lang/detect'
-import { languageOf } from './locale'
+import { localeLanguage } from './locale'
 import { siteId, anchor, contentHash, dupKey } from './identity'
 
 export interface PathFinding {
@@ -47,7 +47,7 @@ const IGNORED_SEGMENTS = new Set([
 export function scanPaths(opts: PathScanOptions): PathFinding[] {
   const findings: PathFinding[] = []
   const seen = new Set<string>()
-  const from = languageOf(opts.from)
+  const from = localeLanguage(opts.from)
 
   for (const file of opts.files) {
     for (const segment of segmentsOf(file)) {
@@ -63,7 +63,7 @@ export function scanPaths(opts: PathScanOptions): PathFinding[] {
       // Statistics are the wrong tool at this length, so the filename
       // vocabulary is consulted first and the general detector second.
       const named = words.map(pathWordLanguage).find((l) => l === from)
-      const guess = detect(probe, { candidates: [from, languageOf(opts.to)] as Lang[] })
+      const guess = detect(probe, { candidates: [from, localeLanguage(opts.to)] as Lang[] })
       const language = named ?? (guess.detected === from && guess.confidence >= 0.6 ? guess.detected : null)
       if (!language) continue
 

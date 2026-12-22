@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { sha256 } from './identity'
 import type { Inventory, Site } from './types'
-import { catalogKey, catalogPath, languageOf, sameLocale } from './locale'
+import { catalogKey, catalogPath, localeLanguage, sameLocale } from './locale'
 import { icuProblems, placeholdersOf, tagProblems } from './placeholders'
 import { categoriesFor, renderedArguments, splitPluralKey, type Category } from './plural'
 import { isCognate } from './lang/detect'
@@ -445,8 +445,8 @@ function familyProblem(source: Map<string, Site>, target: Map<string, Site>): st
 
 /** Can this text be right in the target although it is the source's, letter for letter? */
 function mayBeIdentical(site: Site, from: string, to: string): boolean {
-  if (languageOf(from) === languageOf(to)) return true
-  if (site.reason === 'already-target-language' || site.lang.detected === languageOf(to)) return true
+  if (localeLanguage(from) === localeLanguage(to)) return true
+  if (site.reason === 'already-target-language' || site.lang.detected === localeLanguage(to)) return true
   if (isCognate(site.value)) return true
   if (site.lang.detected !== null) return false
   // Too short for the detector. Two words are rarely the same in two languages,

@@ -15,7 +15,7 @@ import { sha256, normalizeForGrouping } from './identity'
 import { icuSentence, type Category, type PluralFamily, type WriteMode } from './plural'
 import type { Adjudication } from './adjudicate'
 import { tokensIn } from './placeholders'
-import { catalogKey, catalogPath, languageOf, sameLocale } from './locale'
+import { catalogKey, catalogPath, localeLanguage, sameLocale } from './locale'
 
 /** Register vocabulary handed to a translator. One token replaces a paragraph of instructions. */
 export type Role =
@@ -334,7 +334,7 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
 function alreadyTranslated(inv: Inventory): Set<string> {
   const out = new Set<string>()
   const from = inv.sourceLanguage
-  if (!from || languageOf(from) === languageOf(inv.targetLanguage)) return out
+  if (!from || localeLanguage(from) === localeLanguage(inv.targetLanguage)) return out
   const source = new Map<string, string>()
   const target: [Site, string][] = []
   for (const site of inv.sites) {
@@ -347,7 +347,7 @@ function alreadyTranslated(inv: Inventory): Set<string> {
   for (const [site, key] of target) {
     const original = source.get(key)
     if (original === undefined || original === site.value || !site.value.trim()) continue
-    if (site.lang.detected !== languageOf(from)) out.add(site.id)
+    if (site.lang.detected !== localeLanguage(from)) out.add(site.id)
   }
   return out
 }
@@ -406,7 +406,7 @@ function pluralGroup(
   // translator to keep them as written. Plural forms are too short for the
   // language detector, so the copy is recognised as a copy.
   const seeded = sourceForms.has(formsKey(read)) ||
-    sites.some((s) => sourceLang !== null && s.lang?.detected === languageOf(sourceLang))
+    sites.some((s) => sourceLang !== null && s.lang?.detected === localeLanguage(sourceLang))
   const op = family.locale !== null && sameLocale(family.locale, targetLang) && !seeded ? 'complete' : 'translate'
 
   const canonical = forms.other ?? family.forms[0]?.value ?? ''

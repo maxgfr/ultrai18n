@@ -28,7 +28,7 @@ export function catalogPath(file: string): CatalogPath | null {
     const locale = written.replace(/-r([A-Z]{2})$/, '-$1').replace(/_/g, '-')
     // A three-letter folder is a locale only when it names a language and holds
     // catalogs: `i18n/api/` is a folder, `locales/fil/` is Filipino.
-    const language = languageOf(locale)
+    const language = localeLanguage(locale)
     if (language.length === 3) {
       if (NOT_A_LOCALE.has(language) || !namesLanguage(language)) continue
       if (!DATA_FILE.test(file) && !/(?:^|\/)_?locales?\/$/.test(file.slice(0, m.index + m[0].indexOf(written)))) continue
@@ -57,7 +57,7 @@ function namesLanguage(code: string): boolean {
 }
 
 /** The language of a tag, which is all a text detector can tell. */
-export function languageOf(tag: string): string {
+export function localeLanguage(tag: string): string {
   return tag.split(/[-_]/)[0]!.toLowerCase()
 }
 
@@ -70,5 +70,5 @@ export function sameLocale(a: string, b: string): boolean {
   const x = a.replace(/_/g, '-').toLowerCase()
   const y = b.replace(/_/g, '-').toLowerCase()
   if (x === y) return true
-  return languageOf(x) === languageOf(y) && (!x.includes('-') || !y.includes('-'))
+  return localeLanguage(x) === localeLanguage(y) && (!x.includes('-') || !y.includes('-'))
 }
