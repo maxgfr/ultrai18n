@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { sha256 } from './identity'
 import type { Inventory, Site } from './types'
-import { catalogKey, catalogPath, localeLanguage, sameLocale } from './locale'
+import { catalogIndex, catalogKey, localeLanguage, sameLocale } from './locale'
 import { icuProblems, placeholdersOf, tagProblems } from './placeholders'
 import { categoriesFor, renderedArguments, splitPluralKey, type Category } from './plural'
 import { isCognate } from './lang/detect'
@@ -84,7 +84,8 @@ export function sync(opts: SyncOptions): SyncReport {
 
   const { byLocale, unnamed } = readCatalogs(opts)
   const sourceLocale = pickSource(opts, byLocale, unnamed.size > 0)
-  // Android keeps its default language in `res/values/`, which names no locale.
+  // Android keeps its default language in `res/values/`, Java in
+  // `messages.properties`: neither names a locale.
   if (unnamed.size && !byLocale.has(sourceLocale)) byLocale.set(sourceLocale, unnamed)
 
   const sourceCatalogs: Messages = byLocale.get(sourceLocale) ?? new Map()
@@ -304,13 +305,18 @@ function readCatalogs(opts: SyncOptions): { byLocale: Map<string, Messages>; unn
   const byLocale = new Map<string, Messages>()
   const unnamed: Messages = new Map()
   const wanted = opts.catalog ? compileGlobs([opts.catalog]) : null
+  const index = catalogIndex([
+    ...opts.inventory.sites.map((s) => s.file),
+    ...opts.inventory.census.map((c) => c.file),
+  ])
   for (const site of opts.inventory.sites) {
     if (site.kind === 'key') continue
     if (wanted && !wanted(site.file)) continue
-    const at = catalogPath(site.file)
-    const android = at ? null : /^(|.*\/)res\/values\/(.+)$/.exec(site.file)
-    if (!at && !android) continue
-    const template = at ? at.template : `${android![1]}res/values-*/${android![2]}`
+    const at = index.of(site.file)
+    // `values-night/` overrides a few entries: no locale owes it a translation.
+    const byDefault = at ? null : index.defaultOf(site.file)
+    if (!at && (!byDefault || byDefault.variant)) continue
+    const template = at ? at.template : byDefault!.template
     let locale = unnamed
     if (at) {
       if (!byLocale.has(at.locale)) byLocale.set(at.locale, new Map())
@@ -324,7 +330,7 @@ function readCatalogs(opts: SyncOptions): { byLocale: Map<string, Messages>; unn
   const templates = new Set([...unnamed.keys(), ...[...byLocale.values()].flatMap((m) => [...m.keys()])])
   for (const { file } of opts.inventory.census) {
     if (wanted && !wanted(file)) continue
-    const at = catalogPath(file)
+    const at = index.of(file)
     if (!at || !templates.has(at.template)) continue
     const catalogs = byLocale.get(at.locale) ?? new Map<string, Map<string, Site>>()
     byLocale.set(at.locale, catalogs)

@@ -33,7 +33,7 @@ import { prepareGrammars, parserForExt, AST_EXTENSIONS, grammarStatus } from './
 import { classify } from './classify'
 import { harmoniseBranches } from './consistency'
 import { detect } from './lang/detect'
-import { catalogPath } from './locale'
+import { catalogIndex, catalogPath, isBundleFormat, type CatalogIndex } from './locale'
 import { matchRules } from './catalog/match'
 import { RULES } from './catalog/rules'
 import { assembleFamilies, mergeDialects, pluralTier, type PluralDialect, type PluralFamily } from './plural'
@@ -168,12 +168,19 @@ export async function scan(opts: ScanOptions): Promise<Inventory> {
 
   // Pass 2 — classify against the now-complete indexes.
   const from = opts.from === 'auto' || opts.from === undefined ? inferSourceLanguage(results, to) : opts.from
-  const locales = new Set(walked.files.map((f) => fileLocale(f.rel)).filter((l): l is string => l !== null))
+  const catalogs = catalogIndex(walked.files.map((f) => f.rel))
+  const localeOf = (file: string): string | null => localeIn(catalogs, file)
   const sites: Site[] = []
   const pairs: { raw: RawSite; site: Site }[] = []
   for (const result of results) {
     for (const raw of result.sites) {
-      const site = classify(raw, { from, to, tokens, fileLocale, locales, degraded: result.degraded })
+      const site = classify(raw, {
+        from, to, tokens,
+        fileLocale: localeOf,
+        locales: catalogs.locales,
+        defaultCatalog: (file) => catalogs.defaultOf(file)?.locales ?? null,
+        degraded: result.degraded,
+      })
       sites.push(site)
       pairs.push({ raw, site })
     }
@@ -220,6 +227,7 @@ export async function scan(opts: ScanOptions): Promise<Inventory> {
     from,
     dialects: project,
     inert,
+    localeOf,
     ...(opts.pluralSidecar !== undefined ? { sidecarPath: opts.pluralSidecar } : {}),
   })
 
@@ -379,6 +387,7 @@ function attachPlurals(
     sidecarPath?: string
     dialects?: PluralDialect[]
     inert?: Set<string>
+    localeOf: (file: string) => string | null
   },
 ): PluralFamily[] {
   const sidecar = opts.sidecarPath ?? join(opts.repo, '.ultrai18n', 'plurals.json')
@@ -386,7 +395,7 @@ function attachPlurals(
     sites,
     targetLanguage: opts.to,
     sourceLanguage: opts.from,
-    fileLocale,
+    fileLocale: opts.localeOf,
     isBundle: isBundleFile,
     sidecarPath: sidecar,
     ...(opts.dialects ? { dialects: opts.dialects } : {}),
@@ -967,6 +976,17 @@ function merge(into: TokenIndex, from: ReturnType<typeof extractTs>['tokens']): 
  */
 export function fileLocale(file: string): string | null {
   return catalogPath(file)?.locale ?? null
+}
+
+/**
+ * The same, once the whole tree is known.
+ *
+ * Source code under `lang/cs/` can be about C# rather than in Czech, so a file
+ * that is not a data format needs a sibling in another locale to be a catalog.
+ */
+function localeIn(catalogs: CatalogIndex, file: string): string | null {
+  const at = catalogs.of(file)
+  return at && (isBundleFormat(file) || catalogs.shared(at.template)) ? at.locale : null
 }
 
 /**

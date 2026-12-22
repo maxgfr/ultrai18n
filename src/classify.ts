@@ -15,7 +15,7 @@ import type { Rule } from './catalog/types'
 import { matchRules } from './catalog/match'
 import { RULES } from './catalog/rules'
 import { detect, isCognate, type Lang } from './lang/detect'
-import { isTargetLocale, localeLanguage, sameLocale } from './locale'
+import { isTargetDefault, isTargetLocale, localeLanguage, sameLocale } from './locale'
 import { contentHash, dupKey, siteId, anchor } from './identity'
 
 export interface ClassifyOptions {
@@ -27,6 +27,8 @@ export interface ClassifyOptions {
   fileLocale?: (file: string) => string | null
   /** Every locale a file of the repository declares. */
   locales?: ReadonlySet<string>
+  /** For the default-language catalog of a family (`res/values/`): the locales its siblings name. */
+  defaultCatalog?: (file: string) => ReadonlySet<string> | null
   /**
    * This file was read without its full tier.
    *
@@ -168,7 +170,7 @@ export function classify(raw: RawSite, opts: ClassifyOptions): Site {
   const siteKey = anchor(raw.file, raw.path)
   const fileLocale = opts.fileLocale?.(raw.file) ?? null
 
-  const decided = decide(raw, opts, rules, fileLocale)
+  const decided = ofAnotherLocale(raw.file, fileLocale, opts, decide(raw, opts, rules))
 
   const lang = decided.skipDetection
     ? {
@@ -253,7 +255,39 @@ interface Decision {
   skipDetection?: boolean
 }
 
-function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: string | null): Decision {
+/**
+ * A locale bundle answers to the locale its own PATH declares.
+ *
+ * The TARGET locale's bundle is where translations are written, and every other
+ * bundle is left alone: rewriting `locales/fr/` in place would destroy the
+ * source the other catalogs are diffed against. This holds for whatever reader
+ * found the text, a rule or the detector.
+ *
+ * Three cases, three names. The source's own bundle is the text everything else
+ * is measured against; a third locale's is copy this run has no opinion about.
+ */
+function ofAnotherLocale(file: string, fileLocale: string | null, opts: ClassifyOptions, decided: Decision): Decision {
+  if (decided.verdict !== 'translate') return decided
+  let reason: DoNotTranslateReason
+  if (fileLocale) {
+    if (isTargetLocale(fileLocale, opts.from, opts.to, opts.locales ?? new Set())) return decided
+    reason = opts.from && sameLocale(fileLocale, opts.from) ? 'source-locale-bundle' : 'other-locale-bundle'
+  } else {
+    const siblings = opts.defaultCatalog?.(file)
+    if (!siblings || isTargetDefault(siblings, opts.from, opts.to)) return decided
+    reason = 'source-locale-bundle'
+  }
+  return {
+    surface: decided.surface,
+    verdict: 'do-not-translate',
+    reason,
+    confidence: 'high',
+    rule: decided.rule,
+    skipDetection: true,
+  }
+}
+
+function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[]): Decision {
   const c = raw.container
   const value = raw.value
   const key = raw.path.split('/').pop() ?? ''
@@ -350,30 +384,6 @@ function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: 
   // 6 — catalog rules.
   const ruled = matches.find((m) => !m.emit.hard)
   if (ruled) {
-    // A locale bundle answers to the locale its own PATH declares.
-    //
-    // The verdict here is right and stays: the TARGET locale's bundle is where
-    // translations are written, and every other bundle is left alone, because a
-    // bundle's locale is its path and rewriting `locales/fr/` in place would
-    // destroy the source the other catalogs are diffed against.
-    //
-    // What was wrong is what the engine SAID. One reason covered every bundle
-    // that was not the target's, so `locales/fr/common.json` on a fr→en run —
-    // the source of truth — was reported as `already-target-language`, which is
-    // the opposite of the situation and the one thing about it that is not so.
-    if (fileLocale && !isTargetLocale(fileLocale, opts.from, opts.to, opts.locales ?? new Set()) && ruled.emit.verdict === 'translate') {
-      return {
-        surface: ruled.emit.surface,
-        verdict: 'do-not-translate',
-        // Three cases, three names. The source's own bundle is the text
-        // everything else is measured against; a third locale's is copy this
-        // run has no opinion about.
-        reason: opts.from && sameLocale(fileLocale, opts.from) ? 'source-locale-bundle' : 'other-locale-bundle',
-        confidence: 'high',
-        rule: ruled.rule.id,
-        skipDetection: true,
-      }
-    }
     return {
       surface: ruled.emit.surface,
       verdict: ruled.emit.verdict,
