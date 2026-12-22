@@ -38503,7 +38503,7 @@ function catalogPath(file) {
     if (!m) continue;
     const written = m[1];
     const locale = written.replace(/-r([A-Z]{2})$/, "-$1").replace(/_/g, "-");
-    const language = languageOf2(locale);
+    const language = localeLanguage(locale);
     if (language.length === 3) {
       if (NOT_A_LOCALE.has(language) || !namesLanguage(language)) continue;
       if (!DATA_FILE.test(file) && !/(?:^|\/)_?locales?\/$/.test(file.slice(0, m.index + m[0].indexOf(written)))) continue;
@@ -38523,14 +38523,14 @@ function namesLanguage(code) {
   names ??= new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
   return names.of(code) !== void 0;
 }
-function languageOf2(tag) {
+function localeLanguage(tag) {
   return tag.split(/[-_]/)[0].toLowerCase();
 }
 function sameLocale(a, b) {
   const x = a.replace(/_/g, "-").toLowerCase();
   const y = b.replace(/_/g, "-").toLowerCase();
   if (x === y) return true;
-  return languageOf2(x) === languageOf2(y) && (!x.includes("-") || !y.includes("-"));
+  return localeLanguage(x) === localeLanguage(y) && (!x.includes("-") || !y.includes("-"));
 }
 
 // src/paths.ts
@@ -38567,7 +38567,7 @@ var IGNORED_SEGMENTS = /* @__PURE__ */ new Set([
 function scanPaths(opts) {
   const findings = [];
   const seen = /* @__PURE__ */ new Set();
-  const from = languageOf2(opts.from);
+  const from = localeLanguage(opts.from);
   for (const file of opts.files) {
     for (const segment of segmentsOf(file)) {
       if (seen.has(`${file}\0${segment}`)) continue;
@@ -38577,7 +38577,7 @@ function scanPaths(opts) {
       const probe2 = words.join(" ");
       if (probe2.replace(/\s/g, "").length < 5) continue;
       const named = words.map(pathWordLanguage).find((l) => l === from);
-      const guess = detect(probe2, { candidates: [from, languageOf2(opts.to)] });
+      const guess = detect(probe2, { candidates: [from, localeLanguage(opts.to)] });
       const language = named ?? (guess.detected === from && guess.confidence >= 0.6 ? guess.detected : null);
       if (!language) continue;
       seen.add(`${file}\0${segment}`);
@@ -39538,21 +39538,21 @@ function decide(raw, opts, rules, fileLocale2) {
   }
   const tag = LOCALE_TAG.exec(value);
   if (tag && opts.from) {
-    if (tag[1] === languageOf2(opts.from)) {
+    if (tag[1] === localeLanguage(opts.from)) {
       return { surface: "locale.declaration", verdict: "locale-marker", confidence: "high", skipDetection: true };
     }
     return { surface: "locale.declaration", verdict: "do-not-translate", reason: "code-token", confidence: "medium", skipDetection: true };
   }
   const surface = surfaceFor(raw);
   const lang = detect(value, opts.from ? { candidates: candidatesFor(opts.from, opts.to) } : {});
-  const tellsApart = !opts.from || languageOf2(opts.from) !== languageOf2(opts.to);
-  if (tellsApart && lang.detected && lang.detected === languageOf2(opts.to) && lang.confidence >= 0.7) {
+  const tellsApart = !opts.from || localeLanguage(opts.from) !== localeLanguage(opts.to);
+  if (tellsApart && lang.detected && lang.detected === localeLanguage(opts.to) && lang.confidence >= 0.7) {
     return { surface, verdict: "do-not-translate", reason: "already-target-language", confidence: "medium" };
   }
   if (lang.detected === null && !isCognate(value)) {
     return { surface, verdict: "needs-judgment", reason: lang.bucket === "short" ? "short-string" : "ambiguous-role", confidence: "low" };
   }
-  if (lang.detected && opts.from && lang.detected === languageOf2(opts.from)) {
+  if (lang.detected && opts.from && lang.detected === localeLanguage(opts.from)) {
     return { surface, verdict: "translate", confidence: "high" };
   }
   return { surface, verdict: "needs-judgment", reason: "no-rule", confidence: "low" };
@@ -39619,7 +39619,7 @@ function surfaceFor(raw) {
   }
 }
 function candidatesFor(from, to) {
-  const set = /* @__PURE__ */ new Set([languageOf2(from), languageOf2(to), "en"]);
+  const set = /* @__PURE__ */ new Set([localeLanguage(from), localeLanguage(to), "en"]);
   return [...set];
 }
 
@@ -42709,7 +42709,7 @@ function plan(inv, opts = {}) {
 function alreadyTranslated(inv) {
   const out2 = /* @__PURE__ */ new Set();
   const from = inv.sourceLanguage;
-  if (!from || languageOf2(from) === languageOf2(inv.targetLanguage)) return out2;
+  if (!from || localeLanguage(from) === localeLanguage(inv.targetLanguage)) return out2;
   const source = /* @__PURE__ */ new Map();
   const target = [];
   for (const site3 of inv.sites) {
@@ -42722,7 +42722,7 @@ function alreadyTranslated(inv) {
   for (const [site3, key] of target) {
     const original = source.get(key);
     if (original === void 0 || original === site3.value || !site3.value.trim()) continue;
-    if (site3.lang.detected !== languageOf2(from)) out2.add(site3.id);
+    if (site3.lang.detected !== localeLanguage(from)) out2.add(site3.id);
   }
   return out2;
 }
@@ -42742,7 +42742,7 @@ function pluralGroup(family, targetLang, sourceLang, sourceForms, bySiteId) {
   const forms = {};
   for (const [category, body2] of Object.entries(read2)) forms[category] = whole(body2);
   const exact = family.exact.map((e) => ({ selector: e.selector, value: whole(e.value) }));
-  const seeded = sourceForms.has(formsKey(read2)) || sites.some((s) => sourceLang !== null && s.lang?.detected === languageOf2(sourceLang));
+  const seeded = sourceForms.has(formsKey(read2)) || sites.some((s) => sourceLang !== null && s.lang?.detected === localeLanguage(sourceLang));
   const op = family.locale !== null && sameLocale(family.locale, targetLang) && !seeded ? "complete" : "translate";
   const canonical = forms.other ?? family.forms[0]?.value ?? "";
   const group = {
@@ -44781,9 +44781,9 @@ function gateUnadjudicated(inv, excused, strict = false) {
   return { id: "G3", name: "no-unadjudicated", ok: findings.length === 0, count: findings.length, findings };
 }
 function gateSourceLanguage(inv, excused, minConfidence) {
-  const from = inv.sourceLanguage ? languageOf2(inv.sourceLanguage) : null;
+  const from = inv.sourceLanguage ? localeLanguage(inv.sourceLanguage) : null;
   const findings = [];
-  if (from && from !== languageOf2(inv.targetLanguage)) {
+  if (from && from !== localeLanguage(inv.targetLanguage)) {
     for (const site3 of inv.sites) {
       if (site3.verdict !== "translate") continue;
       if (excused.has(site3.siteKey)) continue;
@@ -44980,8 +44980,8 @@ function gateCoherence(inv, repo) {
       });
     }
   }
-  const from = inv.sourceLanguage ? languageOf2(inv.sourceLanguage) : null;
-  if (from && from !== languageOf2(inv.targetLanguage)) {
+  const from = inv.sourceLanguage ? localeLanguage(inv.sourceLanguage) : null;
+  if (from && from !== localeLanguage(inv.targetLanguage)) {
     for (const rel2 of ["CONTRIBUTING.md", "README.md", "docs/CONTRIBUTING.md"]) {
       const abs = join39(repo, rel2);
       if (!existsSync21(abs)) continue;
@@ -46287,8 +46287,8 @@ function familyProblem(source, target) {
   return null;
 }
 function mayBeIdentical(site3, from, to) {
-  if (languageOf2(from) === languageOf2(to)) return true;
-  if (site3.reason === "already-target-language" || site3.lang.detected === languageOf2(to)) return true;
+  if (localeLanguage(from) === localeLanguage(to)) return true;
+  if (site3.reason === "already-target-language" || site3.lang.detected === localeLanguage(to)) return true;
   if (isCognate(site3.value)) return true;
   if (site3.lang.detected !== null) return false;
   const words = site3.value.replace(/[{%<$][^\s]*/g, " ").match(new RegExp("\\p{L}{2,}", "gu")) ?? [];
