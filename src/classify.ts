@@ -15,7 +15,7 @@ import type { Rule } from './catalog/types'
 import { matchRules } from './catalog/match'
 import { RULES } from './catalog/rules'
 import { detect, isCognate, type Lang } from './lang/detect'
-import { localeLanguage, sameLocale } from './locale'
+import { isTargetLocale, localeLanguage, sameLocale } from './locale'
 import { contentHash, dupKey, siteId, anchor } from './identity'
 
 export interface ClassifyOptions {
@@ -25,6 +25,8 @@ export interface ClassifyOptions {
   rules?: Rule[]
   /** Locale a file's path declares, e.g. `locales/fr/common.json` — French there is correct. */
   fileLocale?: (file: string) => string | null
+  /** Every locale a file of the repository declares. */
+  locales?: ReadonlySet<string>
   /**
    * This file was read without its full tier.
    *
@@ -358,7 +360,7 @@ function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: 
     // that was not the target's, so `locales/fr/common.json` on a fr→en run —
     // the source of truth — was reported as `already-target-language`, which is
     // the opposite of the situation and the one thing about it that is not so.
-    if (fileLocale && !sameLocale(fileLocale, opts.to) && ruled.emit.verdict === 'translate') {
+    if (fileLocale && !isTargetLocale(fileLocale, opts.from, opts.to, opts.locales ?? new Set()) && ruled.emit.verdict === 'translate') {
       return {
         surface: ruled.emit.surface,
         verdict: 'do-not-translate',

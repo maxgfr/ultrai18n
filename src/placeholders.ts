@@ -7,7 +7,7 @@
 import { scanIcu } from './plural/icu'
 
 export interface Placeholders {
-  /** Order-free, by name: `{{name}}`, `%{name}`, `%(name)s`, `$t(key)`, `{name}`. */
+  /** Order-free, by name: `{{name}}`, `%{name}`, `%(name)s`, `%name%`, `$t(key)`, `{name}`. */
   named: Set<string>
   /** `%1$s`: the number says which value, so order is free here too. */
   numbered: string[]
@@ -22,6 +22,9 @@ const NAMED: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/%\{\s*([\w.]+)\s*\}/g, (m) => `%{${m[1]}}`],
   [/%\(([\w.]+)\)[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%(${m[1]})${m[2]}`],
   [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`],
+  // Symfony: `%name%`, which is not a `%n` nor a `%d` followed by a word. The
+  // closing sign opens no token of its own: `%dx%d` is two of those.
+  [/%([A-Za-z_][\w.-]+)%(?![\w%@.$-])/g, (m) => `%${m[1]}%`],
 ]
 
 /**
@@ -169,7 +172,7 @@ export function tagProblems(source: string, translation: string, only?: RegExp):
 }
 
 /** `#` stands for the count in ICU, and is an ordinary character anywhere else. */
-const LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g
+const LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|%[A-Za-z_][\w.-]+%(?![\w%@.$-])|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g
 
 /** Every token of a plural form, as written: what the translator is told to keep. */
 export function tokensIn(text: string): string[] {

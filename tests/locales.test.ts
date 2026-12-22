@@ -66,6 +66,19 @@ describe('a run writes in the target locale and in no other', () => {
     await scanned(all, 'en', 'pt-BR', (_r, inv) => expect(planned(inv)).toEqual(['locales/pt-BR.json']))
   })
 
+  it.each([['en', 'en-GB'], ['pt', 'pt-BR']])('%s to %s never writes in the source catalog', async (from, to) => {
+    await scanned({ [`locales/${from}.json`]: EN, [`locales/${to}.json`]: EN }, from, to, (_r, inv) => {
+      expect(planned(inv)).toEqual([`locales/${to}.json`])
+      expect(inv.sites.find((s) => s.file === `locales/${from}.json` && s.value === EN.title)!.reason).toBe('source-locale-bundle')
+    })
+  })
+
+  it('--to pt-BR leaves pt.json alone when there is a pt-BR.json, and writes in it when there is not', async () => {
+    const { 'locales/pt-BR.json': _, ...rest } = { ...all, 'locales/pt.json': EN }
+    await scanned({ ...all, 'locales/pt.json': EN }, 'en', 'pt-BR', (_r, inv) => expect(planned(inv)).toEqual(['locales/pt-BR.json']))
+    await scanned(rest, 'en', 'pt-BR', (_r, inv) => expect(planned(inv)).toEqual(['locales/pt.json']))
+  })
+
   it('leaves the entries the team translated out of the plan', async () => {
     const en = { save: 'Save', title: 'My orders', footer: 'Prices include tax' }
     const fr = { save: 'Enregistrer', title: 'Mes commandes', footer: 'Prices include tax' }

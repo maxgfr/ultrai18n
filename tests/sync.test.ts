@@ -166,6 +166,16 @@ describe('staleness', () => {
     expect(last.complete).toBe(true)
   })
 
+  it('is kept when the source gains or loses a file', async () => {
+    const fr = { 'locales/fr/common.json': { a: 'Supprimer le fichier' } }
+    const errors = { 'locales/en/errors.json': { t: 'Something went wrong' }, 'locales/fr/errors.json': { t: 'Une erreur est survenue' } }
+    const one = await run({ ...fr, 'locales/en/common.json': { a: 'Delete the file' } })
+    const two = await run({ ...fr, ...errors, 'locales/en/common.json': { a: 'Delete the folder' } }, 'fr', { statePath: statePath(one.state) })
+    expect(seen(two)).toEqual(['stale fr locales/*/common.json#/a'])
+    const back = await run({ ...fr, 'locales/en/common.json': { a: 'Delete the folder' } }, 'fr', { statePath: statePath(two.state) })
+    expect(seen(back)).toEqual(['stale fr /a'])
+  })
+
   it('refuses an unreadable record instead of starting over', async () => {
     await expect(run({ 'locales/en.json': { a: 'x' } }, 'fr', { statePath: statePath('{') })).rejects.toThrow(/not readable as catalog state/)
   })

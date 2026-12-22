@@ -20,6 +20,7 @@ describe('a translation keeps the runtime placeholders of its source', () => {
     ['printf dropped', 'Delete %s?', 'Supprimer ?'],
     ['printf conversion', '%d files', '%s fichiers'],
     ['printf order', '%s has %d messages', '%d messages pour %s'],
+    ['Symfony name', 'Hello %name%', 'Bonjour %nom%'],
     ['numbered', '%1$s by %2$s', '%1$s de %1$s'],
     ['nesting', '$t(hello) again', '$t(bonjour) encore'],
     ['ICU argument', 'Hello {name}', 'Bonjour {nom}'],
@@ -39,6 +40,9 @@ describe('a translation keeps the runtime placeholders of its source', () => {
     ['Hello {{- name}}', 'Bonjour {{name}}'],
     ['%1$s by %2$s', '%2$s : %1$s'],
     ['%s has %d messages', '%s a %d messages'],
+    ['%sender% sent %document%', '%document% envoyé par %sender%'],
+    ['%dx%d pixels', '%d x %d pixels'],
+    ['%d.%d%% used', '%d.%d %% utilisés'],
     ['100% done', 'fait à 100 %'],
     ['100% done', '100 % des tâches'],
     ['Save 20%', '20 % de remise'],
@@ -74,6 +78,7 @@ describe('plural forms', () => {
 
   it('knows gettext and long printf tokens', () => {
     expect(placeholdersIn(['%(count)d file', '%ld files', '%2$@'])).toEqual(['%(count)d', '%2$@', '%ld'])
+    expect(placeholdersIn(['One file for %domain%', '%count% files for %domain%'])).toEqual(['%count%', '%domain%'])
   })
 })
 

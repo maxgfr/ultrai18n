@@ -168,11 +168,12 @@ export async function scan(opts: ScanOptions): Promise<Inventory> {
 
   // Pass 2 — classify against the now-complete indexes.
   const from = opts.from === 'auto' || opts.from === undefined ? inferSourceLanguage(results, to) : opts.from
+  const locales = new Set(walked.files.map((f) => fileLocale(f.rel)).filter((l): l is string => l !== null))
   const sites: Site[] = []
   const pairs: { raw: RawSite; site: Site }[] = []
   for (const result of results) {
     for (const raw of result.sites) {
-      const site = classify(raw, { from, to, tokens, fileLocale, degraded: result.degraded })
+      const site = classify(raw, { from, to, tokens, fileLocale, locales, degraded: result.degraded })
       sites.push(site)
       pairs.push({ raw, site })
     }

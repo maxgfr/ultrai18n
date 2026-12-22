@@ -450,7 +450,9 @@ async function main(): Promise<void> {
         return
       }
 
-      const families = (inventory.plurals ?? []) as PluralFamily[]
+      // On the files as they are now, like `sync` and `check`: after an `apply`
+      // the inventory still says the form just written is missing.
+      const families = ((await refreshInventory(repo, inventory)).plurals ?? []) as PluralFamily[]
       const incomplete = families.filter((f) => f.missing.length || f.extra.length)
       if (json) {
         process.stdout.write(

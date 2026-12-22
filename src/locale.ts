@@ -67,8 +67,24 @@ export function localeLanguage(tag: string): string {
  * would be written over with the other's text.
  */
 export function sameLocale(a: string, b: string): boolean {
-  const x = a.replace(/_/g, '-').toLowerCase()
-  const y = b.replace(/_/g, '-').toLowerCase()
-  if (x === y) return true
-  return localeLanguage(x) === localeLanguage(y) && (!x.includes('-') || !y.includes('-'))
+  return sameTag(a, b) || (localeLanguage(a) === localeLanguage(b) && (!hasSubtag(a) || !hasSubtag(b)))
+}
+
+/**
+ * Does a run from `from` to `to` write in the catalogs of `locale`?
+ *
+ * The bare-language rule stops where the repository is more precise: with a
+ * `pt-BR.json` in it, `--to pt-BR` is not about `pt.json`. It never reaches
+ * the source: `--from pt --to pt-BR` would write over the text it reads.
+ */
+export function isTargetLocale(locale: string, from: string | null, to: string, present: ReadonlySet<string>): boolean {
+  if (sameTag(locale, to)) return true
+  if (from !== null && sameTag(locale, from)) return false
+  return sameLocale(locale, to) && ![...present].some((l) => sameTag(l, to))
+}
+
+const hasSubtag = (tag: string): boolean => /[-_]/.test(tag)
+
+function sameTag(a: string, b: string): boolean {
+  return a.replace(/_/g, '-').toLowerCase() === b.replace(/_/g, '-').toLowerCase()
 }

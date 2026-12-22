@@ -95,14 +95,20 @@ export function sync(opts: SyncOptions): SyncReport {
   const manyCatalogs = sourceCatalogs.size > 1
   const source = flatten(sourceCatalogs, manyCatalogs)
   const nextState: CatalogState = { schemaVersion: 1, sourceLocale, keys: {} }
-  for (const [key, site] of source) nextState.keys[key] = { srcHash: hash(site.value), locales: {} }
+  // The record names the file whatever the number of files, or the day a second
+  // one is added every key has a new name and what was stale is forgotten.
+  const names = new Map<Site, string>()
+  for (const [name, site] of flatten(sourceCatalogs, true)) {
+    names.set(site, name)
+    nextState.keys[name] = { srcHash: hash(site.value), locales: {} }
+  }
 
   // A translation answers to the source it was written from, so the record moves
   // only when the translation does.
   const moved = (key: string, locale: string, from: string, to: string): boolean => {
     const srcHash = hash(from)
     const tgtHash = hash(to)
-    const record = state?.keys[key]?.locales[locale]
+    const record = (state?.keys[key] ?? state?.keys[key.slice(key.indexOf('#') + 1)])?.locales[locale]
     const answersTo = record?.tgtHash === tgtHash ? record.srcHashAtTranslation : srcHash
     const entry = (nextState.keys[key] ??= { srcHash, locales: {} })
     entry.locales[locale] = { tgtHash, srcHashAtTranslation: answersTo }
@@ -145,7 +151,7 @@ export function sync(opts: SyncOptions): SyncReport {
         })
         continue
       }
-      const stale = moved(`${base} (plural)`, locale, formsText(src), formsText(have))
+      const stale = moved(`${pluralKey(names.get([...src.values()][0]!)!)!.base} (plural)`, locale, formsText(src), formsText(have))
       const absent = (required ?? []).filter((c) => !have.has(c))
       if (absent.length) {
         tally['plural-incomplete']++
@@ -206,7 +212,7 @@ export function sync(opts: SyncOptions): SyncReport {
 
       // A locale that lost a placeholder is a runtime bug already living in the
       // repository, and it is usually the most valuable thing sync reports.
-      const stale = moved(key, locale, srcSite.value, tgtSite.value)
+      const stale = moved(names.get(srcSite)!, locale, srcSite.value, tgtSite.value)
       const broken = messageProblem(srcSite.value, tgtSite.value)
       if (broken) {
         tally['arity-mismatch']++

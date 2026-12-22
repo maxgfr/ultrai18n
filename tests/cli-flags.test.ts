@@ -171,3 +171,22 @@ it('keeps repo-independent version available with a missing --repo', () => {
   expect(result.status).toBe(0)
   expect(result.stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/)
 })
+
+it('plurals reads the files as they are now, not as the last scan left them', () => {
+  const engine = resolve('skills/ultrai18n/scripts/ultrai18n.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'ultrai18n-plurals-now-'))
+  const cli = (...args: string[]) =>
+    spawnSync(process.execPath, [engine, ...args, '--repo', root, '--out', join(root, 'run')], { encoding: 'utf8' })
+  try {
+    const catalog = join(root, 'locales/fr.json')
+    const forms = { n_one: '{{count}} fichier', n_other: '{{count}} fichiers' }
+    mkdirSync(join(root, 'locales'))
+    writeFileSync(catalog, JSON.stringify(forms))
+    expect(cli('scan', '--from', 'en', '--to', 'fr').status).toBe(0)
+    expect(cli('plurals').status).toBe(1)
+    writeFileSync(catalog, JSON.stringify({ ...forms, n_many: '{{count}} de fichiers' }))
+    expect(cli('plurals').status).toBe(0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

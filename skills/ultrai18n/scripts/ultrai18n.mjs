@@ -38681,10 +38681,16 @@ function localeLanguage(tag) {
   return tag.split(/[-_]/)[0].toLowerCase();
 }
 function sameLocale(a, b) {
-  const x = a.replace(/_/g, "-").toLowerCase();
-  const y = b.replace(/_/g, "-").toLowerCase();
-  if (x === y) return true;
-  return localeLanguage(x) === localeLanguage(y) && (!x.includes("-") || !y.includes("-"));
+  return sameTag(a, b) || localeLanguage(a) === localeLanguage(b) && (!hasSubtag(a) || !hasSubtag(b));
+}
+function isTargetLocale(locale, from, to, present) {
+  if (sameTag(locale, to)) return true;
+  if (from !== null && sameTag(locale, from)) return false;
+  return sameLocale(locale, to) && ![...present].some((l) => sameTag(l, to));
+}
+var hasSubtag = (tag) => /[-_]/.test(tag);
+function sameTag(a, b) {
+  return a.replace(/_/g, "-").toLowerCase() === b.replace(/_/g, "-").toLowerCase();
 }
 
 // src/paths.ts
@@ -39609,7 +39615,7 @@ function decide(raw, opts, rules, fileLocale2) {
   }
   const ruled = matches2.find((m) => !m.emit.hard);
   if (ruled) {
-    if (fileLocale2 && !sameLocale(fileLocale2, opts.to) && ruled.emit.verdict === "translate") {
+    if (fileLocale2 && !isTargetLocale(fileLocale2, opts.from, opts.to, opts.locales ?? /* @__PURE__ */ new Set()) && ruled.emit.verdict === "translate") {
       return {
         surface: ruled.emit.surface,
         verdict: "do-not-translate",
@@ -41751,11 +41757,12 @@ async function scan2(opts) {
   let collisions = 0;
   for (const result of results) collisions += disambiguatePaths(result.sites);
   const from = opts.from === "auto" || opts.from === void 0 ? inferSourceLanguage(results, to) : opts.from;
+  const locales = new Set(walked.files.map((f) => fileLocale(f.rel)).filter((l) => l !== null));
   const sites = [];
   const pairs = [];
   for (const result of results) {
     for (const raw of result.sites) {
-      const site3 = classify2(raw, { from, to, tokens, fileLocale, degraded: result.degraded });
+      const site3 = classify2(raw, { from, to, tokens, fileLocale, locales, degraded: result.degraded });
       sites.push(site3);
       pairs.push({ raw, site: site3 });
     }
@@ -42596,7 +42603,10 @@ var NAMED = [
   [/\$t\(\s*([^),]+?)\s*(?:,[^)]*)?\)/g, (m) => `$t(${m[1]})`],
   [/%\{\s*([\w.]+)\s*\}/g, (m) => `%{${m[1]}}`],
   [/%\(([\w.]+)\)[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%(${m[1]})${m[2]}`],
-  [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`]
+  [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`],
+  // Symfony: `%name%`, which is not a `%n` nor a `%d` followed by a word. The
+  // closing sign opens no token of its own: `%dx%d` is two of those.
+  [/%([A-Za-z_][\w.-]+)%(?![\w%@.$-])/g, (m) => `%${m[1]}%`]
 ];
 var PRINTF = /%%|(?<!\d)%(\d+\$)?([-+#0']*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjtq])?(?:[sd@f]|[iuoxXFeEgGaAcCSp](?![a-z])))/g;
 function placeholdersOf(text) {
@@ -42708,7 +42718,7 @@ function tagProblems(source, translation, only) {
   }
   return out2;
 }
-var LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g;
+var LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|%[A-Za-z_][\w.-]+%(?![\w%@.$-])|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g;
 function tokensIn(text) {
   const out2 = /* @__PURE__ */ new Set();
   const icu = scanIcu(text);
@@ -46151,11 +46161,15 @@ function sync(opts) {
   const manyCatalogs = sourceCatalogs.size > 1;
   const source = flatten(sourceCatalogs, manyCatalogs);
   const nextState = { schemaVersion: 1, sourceLocale, keys: {} };
-  for (const [key, site3] of source) nextState.keys[key] = { srcHash: hash(site3.value), locales: {} };
+  const names2 = /* @__PURE__ */ new Map();
+  for (const [name2, site3] of flatten(sourceCatalogs, true)) {
+    names2.set(site3, name2);
+    nextState.keys[name2] = { srcHash: hash(site3.value), locales: {} };
+  }
   const moved = (key, locale, from, to) => {
     const srcHash = hash(from);
     const tgtHash = hash(to);
-    const record2 = state?.keys[key]?.locales[locale];
+    const record2 = (state?.keys[key] ?? state?.keys[key.slice(key.indexOf("#") + 1)])?.locales[locale];
     const answersTo = record2?.tgtHash === tgtHash ? record2.srcHashAtTranslation : srcHash;
     const entry2 = nextState.keys[key] ??= { srcHash, locales: {} };
     entry2.locales[locale] = { tgtHash, srcHashAtTranslation: answersTo };
@@ -46194,7 +46208,7 @@ function sync(opts) {
         });
         continue;
       }
-      const stale = moved(`${base} (plural)`, locale, formsText(src), formsText(have2));
+      const stale = moved(`${pluralKey(names2.get([...src.values()][0])).base} (plural)`, locale, formsText(src), formsText(have2));
       const absent = (required ?? []).filter((c2) => !have2.has(c2));
       if (absent.length) {
         tally3["plural-incomplete"]++;
@@ -46253,7 +46267,7 @@ function sync(opts) {
         });
         continue;
       }
-      const stale = moved(key, locale, srcSite.value, tgtSite.value);
+      const stale = moved(names2.get(srcSite), locale, srcSite.value, tgtSite.value);
       const broken2 = messageProblem(srcSite.value, tgtSite.value);
       if (broken2) {
         tally3["arity-mismatch"]++;
@@ -47873,7 +47887,7 @@ launch:   ${emitted.launch}
         if (!result.ok) process.exitCode = 1;
         return;
       }
-      const families = inventory.plurals ?? [];
+      const families = (await refreshInventory(repo, inventory)).plurals ?? [];
       const incomplete = families.filter((f) => f.missing.length || f.extra.length);
       if (json) {
         process.stdout.write(
