@@ -1,3 +1,12 @@
+## [1.4.8](https://github.com/maxgfr/ultrai18n/compare/v1.4.7...v1.4.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* **engine:** update shared engines and maintenance tool ([5f68766](https://github.com/maxgfr/ultrai18n/commit/5f68766e30fd764d390a8d79ac942983458aea71))
+* keep old Android baselines, install the hook in a worktree, report braces i18next shows ([2cbc17a](https://github.com/maxgfr/ultrai18n/commit/2cbc17ae1c6fb4c04d00e3d49016d75235d8574e))
+* never write over the source catalog, and keep what sync knows ([ecf0198](https://github.com/maxgfr/ultrai18n/commit/ecf0198ef9409a9044d6aa1e05b6099fa19a9599))
+
 ## [1.4.7](https://github.com/maxgfr/ultrai18n/compare/v1.4.6...v1.4.7) (2026-12-22)
 
 
