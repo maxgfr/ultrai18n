@@ -647,6 +647,15 @@ export function cmdApply(repo: string, out: string, flags: ApplyFlags) {
     ...(flags.backup ? { backupDir: dirs.backup } : {}),
     ...(vcs ? { vcs } : {}),
   })
+  // A partial fold is allowed. Reporting it as the whole plan is not.
+  const answered = new Set([...translations.map((t) => t.id), ...insertions.map((i) => i.afterSiteId)])
+  const sites = new Map(inventory.sites.map((s) => [s.id, s]))
+  report.leftInSource = p.groups
+    .filter((g) => (g.status === 'pending' || g.status === 'memo') && !g.blocked && !g.sites.some((id) => answered.has(id)))
+    .map((g) => {
+      const at = sites.get(g.sites[0]!)
+      return { groupId: g.id, at: at ? `${at.file}:${at.line}` : g.sites[0]!, text: g.text }
+    })
   writeJson(dirs.applyReport, report)
   return report
 }

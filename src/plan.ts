@@ -14,6 +14,8 @@ import type { Inventory, Site, Surface } from './types'
 import { sha256, normalizeForGrouping } from './identity'
 import { icuSentence, type Category, type PluralFamily, type WriteMode } from './plural'
 import type { Adjudication } from './adjudicate'
+import { tokensIn } from './placeholders'
+import { languageOf, sameLocale } from './locale'
 
 /** Register vocabulary handed to a translator. One token replaces a paragraph of instructions. */
 export type Role =
@@ -280,7 +282,7 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
   // target bundle that was seeded from them.
   const sourceForms = new Set(
     families
-      .filter((f) => inv.sourceLanguage !== null && f.locale === inv.sourceLanguage)
+      .filter((f) => inv.sourceLanguage !== null && f.locale !== null && sameLocale(f.locale, inv.sourceLanguage))
       .map((f) => formsKey(Object.fromEntries(f.forms.map((x) => [x.category, x.value])))),
   )
   for (const family of families) {
@@ -372,8 +374,8 @@ function pluralGroup(
   // translator to keep them as written. Plural forms are too short for the
   // language detector, so the copy is recognised as a copy.
   const seeded = sourceForms.has(formsKey(read)) ||
-    sites.some((s) => sourceLang !== null && s.lang?.detected === sourceLang)
-  const op = family.locale === targetLang && !seeded ? 'complete' : 'translate'
+    sites.some((s) => sourceLang !== null && s.lang?.detected === languageOf(sourceLang))
+  const op = family.locale !== null && sameLocale(family.locale, targetLang) && !seeded ? 'complete' : 'translate'
 
   const canonical = forms.other ?? family.forms[0]?.value ?? ''
   const group: Group = {
@@ -412,15 +414,9 @@ function pluralGroup(
   return group
 }
 
-const PLACEHOLDER = /\{\{\s*[\w.]+\s*\}\}|\{\d+\}|\{[\w.]+\}|%\{[\w.]+\}|%\d*\$?[sd@]|#/g
-
 /** Every placeholder token appearing in any source form, deduplicated. */
 export function placeholdersIn(values: string[]): string[] {
-  const out = new Set<string>()
-  for (const value of values) {
-    for (const m of value.matchAll(PLACEHOLDER)) out.add(m[0])
-  }
-  return [...out].sort()
+  return [...new Set(values.flatMap(tokensIn))].sort()
 }
 
 /**

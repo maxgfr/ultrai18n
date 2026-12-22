@@ -33,6 +33,7 @@ import { prepareGrammars, parserForExt, AST_EXTENSIONS, grammarStatus } from './
 import { classify } from './classify'
 import { harmoniseBranches } from './consistency'
 import { detect } from './lang/detect'
+import { catalogPath } from './locale'
 import { matchRules } from './catalog/match'
 import { RULES } from './catalog/rules'
 import { assembleFamilies, mergeDialects, pluralTier, type PluralDialect, type PluralFamily } from './plural'
@@ -432,16 +433,16 @@ function pluralAdvisories(families: PluralFamily[]): Advisory[] {
   }
 
   // The finding worth more than anything the translation half of this tool
-  // does: a bundle that renders the wrong string today, with nothing
-  // translated and no locale added.
+  // does: a bundle that falls back for some numbers today, with
+  // nothing translated and no locale added.
   const broken = families.filter((f) => f.missing.length > 0 || f.extra.length > 0)
   if (broken.length) {
     out.push({
       id: 'plural-incomplete',
       file: broken[0]!.file,
       message:
-        `${broken.length} plural family(ies) do not have the forms their own locale requires. This is a live ` +
-        `rendering bug rather than a missing translation: ${broken
+        `${broken.length} plural family(ies) do not have the forms their own locale requires. For the numbers ` +
+        `those forms cover the runtime falls back, today, before any translation: ${broken
           .slice(0, 3)
           .map((f) => `${f.file}#${f.base} (${f.locale ?? '?'} needs ${f.ownRequired?.join(', ') ?? '?'}, has ${f.sourceCategories.join(', ')})`)
           .join('; ')}.`,
@@ -964,18 +965,7 @@ function merge(into: TokenIndex, from: ReturnType<typeof extractTs>['tokens']): 
  * not get used on an incorrect one.
  */
 export function fileLocale(file: string): string | null {
-  const patterns = [
-    /(?:^|\/)(?:locales?|i18n|lang|langs|translations|messages)\/([a-z]{2}(?:[-_][A-Z]{2})?)(?:\/|\.)/,
-    /(?:^|\/)_locales\/([a-z]{2}(?:[-_][A-Z]{2})?)\//,
-    /(?:^|\/)(?:locales?|i18n|lang|messages)\/([a-z]{2}(?:[-_][A-Z]{2})?)\.(?:json|ya?ml|arb|ftl|po|properties|strings)$/,
-    /(?:^|\/)res\/values-([a-z]{2})\//,
-    /(?:^|\/)([a-z]{2})\.lproj\//,
-  ]
-  for (const re of patterns) {
-    const m = re.exec(file)
-    if (m) return m[1]!.split(/[-_]/)[0]!
-  }
-  return null
+  return catalogPath(file)?.locale ?? null
 }
 
 /**

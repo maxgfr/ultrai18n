@@ -11,6 +11,7 @@
 // not discard seven good ones.
 import type { Group } from './plan'
 import { isCognate } from './lang/detect'
+import { placeholderProblems, tagProblems, tokensIn } from './placeholders'
 
 export type ValidatorId = 'V1' | 'V2' | 'V3' | 'V4' | 'V5' | 'V6' | 'V8' | 'V9'
 
@@ -51,6 +52,10 @@ export function validate(group: Group, translation: string, opts: ValidateOption
     if (!want.has(index)) {
       out.push({ validator: 'V1', severity: 'reject', message: `placeholder {${index}} was invented` })
     }
+  }
+  // The runtime's own placeholders, which are as much a contract as `{0}`.
+  for (const message of [...placeholderProblems(source, translation), ...tagProblems(source, translation)]) {
+    out.push({ validator: 'V1', severity: 'reject', message })
   }
 
   // V2 — brace structure, measured against the SOURCE.
@@ -191,7 +196,7 @@ export function rejects(violations: Violation[]): boolean {
  * drop the number — English writes "One item", not "1 item" — so a form
  * carrying FEWER placeholders than the source is fine. Inventing one that
  * appears in no source form is not: nothing will substitute it and it renders
- * raw.
+ * raw. Neither is dropping one from EVERY form.
  */
 export function validatePlural(
   forms: Record<string, string>,
@@ -224,13 +229,15 @@ export function validatePlural(
   }
 
   const allowed = new Set(sourcePlaceholders)
+  const kept = new Set<string>()
   for (const [category, text] of Object.entries(forms)) {
-    for (const m of text.matchAll(PLACEHOLDER)) {
-      if (!allowed.has(m[0])) {
+    for (const token of tokensIn(text)) {
+      kept.add(token)
+      if (!allowed.has(token)) {
         out.push({
           validator: 'V9',
           severity: 'reject',
-          message: `the ${category} form introduced ${m[0]}, which no source form has — nothing will substitute it`,
+          message: `the ${category} form introduced ${token}, which no source form has — nothing will substitute it`,
         })
       }
     }
@@ -244,7 +251,15 @@ export function validatePlural(
     }
   }
 
+  // One form may leave the number out. A value no form renders is lost.
+  for (const token of allowed) {
+    if (kept.has(token)) continue
+    out.push({
+      validator: 'V9',
+      severity: 'reject',
+      message: `no form keeps ${token}, so the value it stands for is never shown`,
+    })
+  }
+
   return out
 }
-
-const PLACEHOLDER = /\{\{\s*[\w.]+\s*\}\}|\{\d+\}|\{[\w.]+\}|%\{[\w.]+\}|%\d*\$?[sd@]|#/g

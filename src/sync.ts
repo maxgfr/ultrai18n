@@ -9,11 +9,13 @@
 // present and what is missing, and it says plainly that it cannot yet report
 // what is stale. No heuristic is offered, because none is sound.
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { sha256 } from './identity'
 import type { Inventory, Site } from './types'
-import { fileLocale } from './scan'
-import { categoriesFor, renderedArguments, splitPluralKey } from './plural'
+import { catalogPath, languageOf, sameLocale } from './locale'
+import { icuProblems, placeholdersOf, tagProblems } from './placeholders'
+import { categoriesFor, renderedArguments, splitPluralKey, type Category } from './plural'
+import { isCognate } from './lang/detect'
+import { compileGlobs } from './glob'
 
 export type DiffClass =
   | 'missing'
@@ -54,42 +56,58 @@ export interface SyncReport {
   findings: SyncFinding[]
   /** True when no prior state existed, so staleness could not be computed. */
   baselineOnly: boolean
+  /** Why nothing could be compared, when nothing was. */
+  problem?: string
+  /** Nothing is broken as it stands. `complete` says whether anything is behind. */
   ok: boolean
+  /** Every source key has a current translation in every locale. */
+  complete: boolean
+  /** What the next run needs to know what moved. Written by the caller. */
+  state: CatalogState
 }
-
-const HOLE = /\{(\d+)\}|\{\{(\w+)\}\}|%[sd@]|\{(\w+)\}/g
-const PRINTF = /%[sd@]/g
 
 export interface SyncOptions {
   repo: string
   inventory: Inventory
   sourceLocale?: string
   statePath?: string
+  /** Compare only the catalogs this glob matches. */
+  catalog?: string
 }
 
+/** One locale's messages: catalog template, then key. */
+type Messages = Map<string, Map<string, Site>>
+
 export function sync(opts: SyncOptions): SyncReport {
-  const sourceLocale = opts.sourceLocale ?? opts.inventory.targetLanguage
   const state = readState(opts.statePath)
   const baselineOnly = state === null
 
-  // Group every catalog site by (locale, key). The key is the site's pointer,
-  // which is stable across locales by construction.
-  const byLocale = new Map<string, Map<string, Site>>()
-  for (const site of opts.inventory.sites) {
-    const locale = fileLocale(site.file)
-    if (!locale) continue
-    if (site.kind === 'key') continue
-    const key = site.siteKey.split('#')[1] ?? site.siteKey
-    let map = byLocale.get(locale)
-    if (!map) {
-      map = new Map()
-      byLocale.set(locale, map)
-    }
-    map.set(key, site)
-  }
+  const { byLocale, unnamed } = readCatalogs(opts)
+  const sourceLocale = pickSource(opts, byLocale)
+  // Android keeps its default language in `res/values/`, which names no locale.
+  if (unnamed.size && !byLocale.has(sourceLocale)) byLocale.set(sourceLocale, unnamed)
 
-  const source = byLocale.get(sourceLocale) ?? new Map<string, Site>()
+  const sourceCatalogs: Messages = byLocale.get(sourceLocale) ?? new Map()
   const targets = [...byLocale.keys()].filter((l) => l !== sourceLocale).sort()
+  // A key is only a name inside its own file: `en/common.json` and
+  // `en/errors.json` can both have a `/title`, and merging them hides whichever
+  // one a translation is missing.
+  const manyCatalogs = sourceCatalogs.size > 1
+  const source = flatten(sourceCatalogs, manyCatalogs)
+  const nextState: CatalogState = { schemaVersion: 1, sourceLocale, keys: {} }
+  for (const [key, site] of source) nextState.keys[key] = { srcHash: hash(site.value), locales: {} }
+
+  // A translation answers to the source it was written from, so the record moves
+  // only when the translation does.
+  const moved = (key: string, locale: string, from: string, to: string): boolean => {
+    const srcHash = hash(from)
+    const tgtHash = hash(to)
+    const record = state?.keys[key]?.locales[locale]
+    const answersTo = record?.tgtHash === tgtHash ? record.srcHashAtTranslation : srcHash
+    const entry = (nextState.keys[key] ??= { srcHash, locales: {} })
+    entry.locales[locale] = { tgtHash, srcHashAtTranslation: answersTo }
+    return answersTo !== srcHash
+  }
 
   const findings: SyncFinding[] = []
   const counts: SyncReport['byLocale'] = {}
@@ -99,10 +117,14 @@ export function sync(opts: SyncOptions): SyncReport {
   // `_many` have no English counterpart, so every one of them reads as an
   // orphan — while the case that actually matters, a Russian catalog with no
   // `_few` at all, produces no finding, because English never had one to miss.
-  const sourceFamilies = familiesOf(source)
-
   for (const locale of targets) {
-    const target = byLocale.get(locale)!
+    // Two locales can be laid out differently. With no file in common there is
+    // no file to compare by, so keys are compared across the whole locale.
+    const catalogs = byLocale.get(locale)!
+    const aligned = [...catalogs.keys()].some((t) => sourceCatalogs.has(t))
+    const source = flatten(sourceCatalogs, manyCatalogs && aligned)
+    const sourceFamilies = familiesOf(source)
+    const target = flatten(catalogs, manyCatalogs && aligned)
     const tally: Record<DiffClass, number> = {
       missing: 0, stale: 0, orphan: 0, untranslated: 0, 'identical-ok': 0,
       'arity-mismatch': 0, 'plural-incomplete': 0, ok: 0,
@@ -123,6 +145,7 @@ export function sync(opts: SyncOptions): SyncReport {
         })
         continue
       }
+      const stale = moved(`${base} (plural)`, locale, formsText(src), formsText(have))
       const absent = (required ?? []).filter((c) => !have.has(c))
       if (absent.length) {
         tally['plural-incomplete']++
@@ -137,37 +160,63 @@ export function sync(opts: SyncOptions): SyncReport {
         })
         continue
       }
+      const lost = familyProblem(src, have)
+      if (lost) {
+        tally['arity-mismatch']++
+        findings.push({
+          key: base,
+          locale,
+          class: 'arity-mismatch',
+          source: [...src.values()][0]?.value ?? '',
+          target: [...have.values()][0]?.value ?? '',
+          detail: lost,
+        })
+        continue
+      }
+      if (stale) {
+        tally.stale++
+        findings.push({
+          key: base,
+          locale,
+          class: 'stale',
+          source: [...src.values()][0]?.value ?? '',
+          detail: 'a source form changed after these were translated — revise rather than retranslate',
+        })
+        continue
+      }
       tally.ok++
     }
 
     for (const [key, srcSite] of source) {
-      if (splitPluralKey(key)) continue
+      if (pluralKey(key)) continue
       const tgtSite = target.get(key)
       if (!tgtSite) {
         tally.missing++
         findings.push({ key, locale, class: 'missing', source: srcSite.value })
         continue
       }
-
-      // A locale that lost a placeholder is a runtime bug already living in the
-      // repository, and it is usually the most valuable thing sync reports.
-      const srcHoles = holeSet(srcSite.value)
-      const tgtHoles = holeSet(tgtSite.value)
-      if (!sameSet(srcHoles, tgtHoles)) {
-        tally['arity-mismatch']++
+      if (!tgtSite.value.trim() && srcSite.value.trim()) {
+        tally.missing++
         findings.push({
-          key,
-          locale,
-          class: 'arity-mismatch',
-          source: srcSite.value,
-          target: tgtSite.value,
-          detail: `source has ${[...srcHoles].join(', ') || 'none'}; target has ${[...tgtHoles].join(', ') || 'none'}`,
+          key, locale, class: 'missing', source: srcSite.value, target: tgtSite.value,
+          detail: 'the key is there and its value is empty',
         })
         continue
       }
 
-      const record = state?.keys[key]?.locales[locale]
-      if (record && record.srcHashAtTranslation !== sha256(srcSite.value).slice(0, 16)) {
+      // A locale that lost a placeholder is a runtime bug already living in the
+      // repository, and it is usually the most valuable thing sync reports.
+      const stale = moved(key, locale, srcSite.value, tgtSite.value)
+      const broken = messageProblem(srcSite.value, tgtSite.value)
+      if (broken) {
+        tally['arity-mismatch']++
+        findings.push({
+          key, locale, class: 'arity-mismatch', source: srcSite.value, target: tgtSite.value, detail: broken,
+        })
+        continue
+      }
+
+      if (stale) {
         tally.stale++
         findings.push({
           key,
@@ -184,8 +233,7 @@ export function sync(opts: SyncOptions): SyncReport {
         // Identical is correct for a cognate or a product name, and suspect
         // otherwise. Reporting all of them as untranslated is how a sync report
         // becomes noise.
-        const cognate = tgtSite.reason === 'already-target-language' || tgtSite.lang.detected === null
-        if (cognate) {
+        if (mayBeIdentical(tgtSite, sourceLocale, locale)) {
           tally['identical-ok']++
         } else {
           tally.untranslated++
@@ -202,7 +250,7 @@ export function sync(opts: SyncOptions): SyncReport {
       // A form this locale requires is not an orphan just because the source
       // language has no equivalent. Russian needs `few`; English does not have
       // one to be missing.
-      const plural = splitPluralKey(key)
+      const plural = pluralKey(key)
       if (plural && sourceFamilies.has(plural.base)) continue
       tally.orphan++
       findings.push({
@@ -222,6 +270,12 @@ export function sync(opts: SyncOptions): SyncReport {
   const broken = findings.filter(
     (f) => f.class === 'arity-mismatch' || f.class === 'plural-incomplete',
   ).length
+  const problem = source.size === 0
+    ? `no catalog found for the source locale ${sourceLocale}` +
+      (targets.length ? `; found ${targets.join(', ')} — name the source with --source-locale` : '')
+    : targets.length === 0
+      ? `only ${sourceLocale} has a catalog, so there is nothing to compare it with`
+      : undefined
   return {
     sourceLocale,
     locales: targets,
@@ -229,15 +283,76 @@ export function sync(opts: SyncOptions): SyncReport {
     byLocale: counts,
     findings: sortFindings(findings),
     baselineOnly,
-    ok: broken === 0,
+    ...(problem ? { problem } : {}),
+    ok: broken === 0 && source.size > 0,
+    complete: !problem && !findings.some((f) => f.class !== 'orphan'),
+    state: nextState,
   }
+}
+
+/** Group every catalog site by locale, then by file, then by key. */
+function readCatalogs(opts: SyncOptions): { byLocale: Map<string, Messages>; unnamed: Messages } {
+  const byLocale = new Map<string, Messages>()
+  const unnamed: Messages = new Map()
+  const wanted = opts.catalog ? compileGlobs([opts.catalog]) : null
+  for (const site of opts.inventory.sites) {
+    if (site.kind === 'key') continue
+    if (wanted && !wanted(site.file)) continue
+    const at = catalogPath(site.file)
+    const android = at ? null : /^(|.*\/)res\/values\/(.+)$/.exec(site.file)
+    if (!at && !android) continue
+    const template = at ? at.template : `${android![1]}res/values-*/${android![2]}`
+    let locale = unnamed
+    if (at) {
+      if (!byLocale.has(at.locale)) byLocale.set(at.locale, new Map())
+      locale = byLocale.get(at.locale)!
+    }
+    if (!locale.has(template)) locale.set(template, new Map())
+    // Anchors are `file#pointer`, and a key may hold a `#` of its own.
+    locale.get(template)!.set(site.siteKey.slice(site.siteKey.indexOf('#') + 1), site)
+  }
+  return { byLocale, unnamed }
+}
+
+/**
+ * The locale everything else is measured against.
+ *
+ * Unless it is named, that is the language the scan translates FROM. After a
+ * swap that language is gone from the catalogs, and the target takes its place.
+ */
+function pickSource(opts: SyncOptions, byLocale: Map<string, Messages>): string {
+  const candidates = opts.sourceLocale
+    ? [opts.sourceLocale]
+    : [opts.inventory.sourceLanguage, opts.inventory.targetLanguage].filter((l): l is string => !!l)
+  for (const wanted of candidates) {
+    const found = [...byLocale.keys()].sort()
+    const match = found.find((l) => l.toLowerCase() === wanted.replace(/_/g, '-').toLowerCase()) ??
+      found.find((l) => sameLocale(l, wanted))
+    if (match) return match
+  }
+  return candidates[0] ?? opts.inventory.targetLanguage
+}
+
+function flatten(catalogs: Messages, named: boolean): Map<string, Site> {
+  const out = new Map<string, Site>()
+  for (const [template, keys] of catalogs) {
+    for (const [key, site] of keys) out.set(named ? `${template}#${key}` : key, site)
+  }
+  return out
+}
+
+/** `splitPluralKey` on the key alone, keeping the file it was qualified with. */
+function pluralKey(key: string): { base: string; category: Category } | null {
+  const cut = key.startsWith('/') ? 0 : key.indexOf('#/') + 1
+  const plural = splitPluralKey(key.slice(cut))
+  return plural && { base: key.slice(0, cut) + plural.base, category: plural.category }
 }
 
 /** Group a locale's keys into plural families: base → category → site. */
 function familiesOf(keys: Map<string, Site>): Map<string, Map<string, Site>> {
   const out = new Map<string, Map<string, Site>>()
   for (const [key, site] of keys) {
-    const plural = splitPluralKey(key)
+    const plural = pluralKey(key)
     if (!plural) continue
     let family = out.get(plural.base)
     if (!family) {
@@ -265,24 +380,82 @@ function sortFindings(findings: SyncFinding[]): SyncFinding[] {
 }
 
 /**
- * The values a message renders, which a translation must keep.
+ * What the runtime would get wrong rendering this translation, or null.
  *
- * Read from the ICU arguments whenever the braces balance, because a pattern
- * cannot tell an argument from a branch body: `\{\w+\}` read the `{Arzt}` of
- * `{gender, select, female {Ärztin} other {Arzt}}` as a placeholder, and every
- * gendered German noun with an ASCII branch became an arity mismatch against an
- * English source with no variable at all. `{0}` and `{{name}}` come out of the
- * same reading; printf tokens are not braces and are matched as before.
+ * Braces are read from the ICU arguments whenever they balance, because a
+ * pattern cannot tell an argument from a branch body: `\{\w+\}` read the
+ * `{Arzt}` of `{gender, select, female {Ärztin} other {Arzt}}` as a placeholder,
+ * and every gendered German noun became an arity mismatch against an English
+ * source with no variable at all.
  */
-function holeSet(text: string): Set<string> {
-  const icu = text.includes('{') ? renderedArguments(text) : new Set<string>()
-  if (icu === null) {
-    const out = new Set<string>()
-    for (const m of text.matchAll(HOLE)) out.add(m[0])
-    return out
+function messageProblem(source: string, target: string): string | null {
+  const a = holesOf(source)
+  const b = holesOf(target)
+  if (!sameSet(a, b)) {
+    return `source has ${[...a].join(', ') || 'none'}; target has ${[...b].join(', ') || 'none'}`
   }
-  for (const m of text.matchAll(PRINTF)) icu.add(m[0])
-  return icu
+  const [x, y] = [placeholdersOf(source).ordered, placeholdersOf(target).ordered]
+  if (x.join() !== y.join()) {
+    return `source fills ${x.join(' ')} in that order; target has ${y.join(' ')}`
+  }
+  // `<1>` is a component of the calling code. A lost `<strong>` is a style.
+  return icuProblems(target)[0] ?? tagProblems(source, target, /^<\/?\d+>$/)[0] ?? null
+}
+
+function holesOf(text: string): Set<string> {
+  const p = placeholdersOf(text)
+  const out = new Set([...p.named].filter((n) => !/^\{[^{,]+, /.test(n)))
+  for (const t of [...p.numbered, ...p.ordered]) out.add(t)
+  const icu = text.includes('{') && !text.includes('{{') ? renderedArguments(text) : null
+  for (const name of icu ?? text.match(/\{\d+\}/g) ?? []) {
+    if (/^\{[\w.$-]+\}$/.test(name)) out.add(name)
+  }
+  return out
+}
+
+function formsText(family: Map<string, Site>): string {
+  return JSON.stringify([...family].map(([c, site]) => [c, site.value]).sort())
+}
+
+/** A form may leave the number out. None may invent a value, nor all lose one. */
+function familyProblem(source: Map<string, Site>, target: Map<string, Site>): string | null {
+  const union = (family: Map<string, Site>): Set<string> =>
+    new Set([...family.values()].flatMap((s) => [...holesOf(s.value)]))
+  const want = union(source)
+  for (const [category, site] of target) {
+    for (const hole of holesOf(site.value)) {
+      if (!want.has(hole)) return `the ${category} form has ${hole}, which no source form has`
+    }
+  }
+  const got = union(target)
+  for (const hole of want) if (!got.has(hole)) return `no form keeps ${hole}`
+  return null
+}
+
+/** Can this text be right in the target although it is the source's, letter for letter? */
+function mayBeIdentical(site: Site, from: string, to: string): boolean {
+  if (languageOf(from) === languageOf(to)) return true
+  if (site.reason === 'already-target-language' || site.lang.detected === languageOf(to)) return true
+  if (isCognate(site.value)) return true
+  if (site.lang.detected !== null) return false
+  // Too short for the detector. Two words are rarely the same in two languages,
+  // and an ordinary Latin word has no business in an Arabic catalog.
+  const words = site.value.replace(/[{%<$][^\s]*/g, ' ').match(/\p{L}{2,}/gu) ?? []
+  if (words.length > 1) return false
+  const word = words[0] ?? ''
+  return !/^\p{Script=Latin}\p{Ll}+$/u.test(word) || scriptOf(to) === 'Latn'
+}
+
+function scriptOf(locale: string): string | undefined {
+  try {
+    return new Intl.Locale(locale).maximize().script
+  } catch {
+    return undefined
+  }
+}
+
+function hash(text: string): string {
+  return sha256(text).slice(0, 16)
 }
 
 function sameSet(a: Set<string>, b: Set<string>): boolean {
@@ -293,22 +466,14 @@ function sameSet(a: Set<string>, b: Set<string>): boolean {
 
 function readState(path?: string): CatalogState | null {
   if (!path || !existsSync(path)) return null
+  // Unreadable is not absent: starting over would forget what is stale.
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as CatalogState
+    const read = JSON.parse(readFileSync(path, 'utf8')) as CatalogState
+    if (read && typeof read.keys === 'object' && read.keys !== null) return read
   } catch {
-    return null
+    /* said below */
   }
-}
-
-export function buildState(inv: Inventory, sourceLocale: string): CatalogState {
-  const keys: Record<string, KeyState> = {}
-  for (const site of inv.sites) {
-    const locale = fileLocale(site.file)
-    if (locale !== sourceLocale) continue
-    const key = site.siteKey.split('#')[1] ?? site.siteKey
-    keys[key] = { srcHash: sha256(site.value).slice(0, 16), locales: {} }
-  }
-  return { schemaVersion: 1, sourceLocale, keys }
+  throw new Error(`${path} is not readable as catalog state; restore it, or delete it to record a new baseline`)
 }
 
 export function formatSync(r: SyncReport): string {
@@ -340,9 +505,31 @@ export function formatSync(r: SyncReport): string {
       lines.push(`  ${f.locale} ${f.key}: ${f.detail}`)
     }
   }
+  for (const [kind, title] of [
+    ['stale', 'the source changed after these were translated'],
+    ['missing', 'no translation: the runtime shows its fallback or the key'],
+    ['untranslated', 'still word for word the source'],
+  ] as const) {
+    const found = r.findings.filter((f) => f.class === kind)
+    if (!found.length) continue
+    lines.push('', `${kind.toUpperCase()} (${found.length}) — ${title}`)
+    for (const f of found.slice(0, 10)) lines.push(`  ${f.locale} ${f.key}: ${JSON.stringify(f.source.slice(0, 60))}`)
+    if (found.length > 10) lines.push(`  … ${found.length - 10} more, all in --json`)
+  }
+  const behind = (['missing', 'stale', 'untranslated'] as const)
+    .map((c) => [r.findings.filter((f) => f.class === c).length, c] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, c]) => `${n} ${c}`)
+    .join(', ')
+  if (r.problem) {
+    lines.push('', `VERDICT  ${r.ok ? 'ok' : 'fail'} — ${r.problem}`)
+    return lines.join('\n')
+  }
   lines.push(
     '',
-    r.ok
+    r.ok && behind
+      ? `VERDICT  ok, INCOMPLETE — nothing is broken, but ${behind} against ${r.sourceLocale}`
+      : r.ok
       ? `VERDICT  ok — ${r.locales.length} locale(s) in step with ${r.sourceLocale}`
       : `VERDICT  fail — ${r.findings.length} finding(s) across ${r.locales.length} locale(s)`,
   )

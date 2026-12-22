@@ -578,13 +578,17 @@ async function main(): Promise<void> {
 
     case 'sync': {
       const out = resolve(String(p.flags.out ?? join(repo, '.ultrai18n')))
-      const inventory = readJson<Inventory>(runDir(out).inventory, 'inventory.json')
-      const report = sync({
+      const recorded = readJson<Inventory>(runDir(out).inventory, 'inventory.json')
+      const statePath = join(out, 'catalog-state.json')
+      const { state, ...report } = sync({
         repo,
-        inventory,
+        inventory: await refreshInventory(repo, recorded),
+        ...(p.flags.catalog ? { catalog: String(p.flags.catalog) } : {}),
         ...(p.flags['source-locale'] ? { sourceLocale: String(p.flags['source-locale']) } : {}),
-        statePath: join(out, 'catalog-state.json'),
+        statePath,
       })
+      // A partial comparison would forget every catalog it did not look at.
+      if (!report.problem && !p.flags.catalog) writeJson(statePath, state)
       if (json) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
       else say(formatSync(report))
       if (!report.ok) process.exitCode = 1

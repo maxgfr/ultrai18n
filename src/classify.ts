@@ -15,6 +15,7 @@ import type { Rule } from './catalog/types'
 import { matchRules } from './catalog/match'
 import { RULES } from './catalog/rules'
 import { detect, isCognate, type Lang } from './lang/detect'
+import { languageOf, sameLocale } from './locale'
 import { contentHash, dupKey, siteId, anchor } from './identity'
 
 export interface ClassifyOptions {
@@ -357,14 +358,14 @@ function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: 
     // that was not the target's, so `locales/fr/common.json` on a fr→en run —
     // the source of truth — was reported as `already-target-language`, which is
     // the opposite of the situation and the one thing about it that is not so.
-    if (fileLocale && fileLocale !== opts.to && ruled.emit.verdict === 'translate') {
+    if (fileLocale && !sameLocale(fileLocale, opts.to) && ruled.emit.verdict === 'translate') {
       return {
         surface: ruled.emit.surface,
         verdict: 'do-not-translate',
         // Three cases, three names. The source's own bundle is the text
         // everything else is measured against; a third locale's is copy this
         // run has no opinion about.
-        reason: fileLocale === opts.from ? 'source-locale-bundle' : 'other-locale-bundle',
+        reason: opts.from && sameLocale(fileLocale, opts.from) ? 'source-locale-bundle' : 'other-locale-bundle',
         confidence: 'high',
         rule: ruled.rule.id,
         skipDetection: true,
@@ -511,7 +512,7 @@ function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: 
   // asked for — so every other well-formed tag is protected instead.
   const tag = LOCALE_TAG.exec(value)
   if (tag && opts.from) {
-    if (tag[1] === opts.from) {
+    if (tag[1] === languageOf(opts.from)) {
       return { surface: 'locale.declaration', verdict: 'locale-marker', confidence: 'high', skipDetection: true }
     }
     return { surface: 'locale.declaration', verdict: 'do-not-translate', reason: 'code-token', confidence: 'medium', skipDetection: true }
@@ -521,13 +522,16 @@ function decide(raw: RawSite, opts: ClassifyOptions, rules: Rule[], fileLocale: 
 
   // 12 — language. A cognate is a genuine ambiguity, not a missing translation.
   const lang = detect(value, opts.from ? { candidates: candidatesFor(opts.from, opts.to) } : {})
-  if (lang.detected && lang.detected === opts.to && lang.confidence >= 0.7) {
+  // `zh-CN` to `zh-TW` is one language to a detector: it cannot say which side
+  // a text is on, so it may not call one finished.
+  const tellsApart = !opts.from || languageOf(opts.from) !== languageOf(opts.to)
+  if (tellsApart && lang.detected && lang.detected === languageOf(opts.to) && lang.confidence >= 0.7) {
     return { surface, verdict: 'do-not-translate', reason: 'already-target-language', confidence: 'medium' }
   }
   if (lang.detected === null && !isCognate(value)) {
     return { surface, verdict: 'needs-judgment', reason: lang.bucket === 'short' ? 'short-string' : 'ambiguous-role', confidence: 'low' }
   }
-  if (lang.detected && opts.from && lang.detected === opts.from) {
+  if (lang.detected && opts.from && lang.detected === languageOf(opts.from)) {
     return { surface, verdict: 'translate', confidence: 'high' }
   }
 
@@ -633,6 +637,6 @@ function surfaceFor(raw: RawSite): Surface {
  * difference between an answer and a refusal.
  */
 function candidatesFor(from: string, to: string): Lang[] {
-  const set = new Set<string>([from, to, 'en'])
+  const set = new Set<string>([languageOf(from), languageOf(to), 'en'])
   return [...set] as Lang[]
 }

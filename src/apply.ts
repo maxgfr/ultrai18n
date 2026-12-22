@@ -24,7 +24,7 @@ import {
 import { join, dirname } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { readTextEx } from './text'
-import { catalogPlaceholders } from './extract/catalog'
+import { formatTokens } from './placeholders'
 import type { Inventory, Site } from './types'
 import { escapeFor, unescapeFor, syntaxFor, spliceHoles, UnknownSyntaxError, type HostSyntax } from './escape'
 
@@ -114,6 +114,8 @@ export interface ApplyReport {
    * that exists solely in a terminal nobody kept is not a record of anything.
    */
   vcs?: { state: 'clean' | 'dirty' | 'not-a-repo'; bypassedBy: 'allow-dirty' | 'no-git' | null }
+  /** Planned work with no accepted translation: these keep the source text. */
+  leftInSource?: { groupId: string; at: string; text: string }[]
 }
 
 interface Patch {
@@ -410,8 +412,8 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
   if (syntax === 'strings' || syntax === 'properties') {
     const read = readTextEx(join(repo, site.file))
     if (!read.byteAddressable) throw new Error(`unsupported catalog write encoding: ${read.encoding}; use UTF8 source files`)
-    if (JSON.stringify(catalogPlaceholders(site.value)) !== JSON.stringify(catalogPlaceholders(text))) {
-      throw new Error('catalog placeholder multiset changed; preserve every format token')
+    if (JSON.stringify(formatTokens(site.value)) !== JSON.stringify(formatTokens(text))) {
+      throw new Error('catalog placeholders changed; keep every format token, and the order of unnumbered ones')
     }
   }
 
@@ -687,10 +689,17 @@ export function formatApply(r: ApplyReport): string {
     // a terminal nobody kept is not a record of anything.
     lines.push(`  ! working tree was ${r.vcs.state} and the guard was bypassed by --${r.vcs.bypassedBy}`)
   }
+  const left = r.leftInSource ?? []
+  if (left.length) {
+    lines.push('', `STILL IN THE SOURCE LANGUAGE (${left.length} planned group(s) have no accepted translation)`)
+    for (const g of left.slice(0, 10)) lines.push(`  ${g.at}  ${JSON.stringify(g.text.slice(0, 60))}`)
+    if (left.length > 10) lines.push(`  … ${left.length - 10} more, all in --json`)
+  }
   lines.push(
     '',
     `VERDICT  ${r.ok ? 'ok' : 'fail'} — ${r.sites.applied}/${r.sites.total} applied, ` +
-      `${r.sites.refused} refused, ${r.files.written} file(s) ${r.write ? 'written' : 'would change'}`,
+      `${r.sites.refused} refused, ${r.files.written} file(s) ${r.write ? 'written' : 'would change'}` +
+      (left.length ? `, ${left.length} group(s) left untranslated` : ''),
   )
   return lines.join('\n')
 }

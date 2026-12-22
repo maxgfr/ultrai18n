@@ -404,7 +404,13 @@ a string cannot be translated without obeying it, return
 
 - Keep every \`{0}\`-style placeholder: the same set, in any order. Never drop,
   duplicate or invent one.
-- Never emit \`\${\`, a backtick, or \`{{\`.
+- The application's own placeholders are code too, copied letter for letter:
+  \`{{name}}\`, \`%{count}\`, \`%(total)s\`, \`%1$s\`, \`$t(key)\`, and tags such as
+  \`<1>…</1>\` or \`<strong>…</strong>\`. Unnumbered \`%s\` and \`%d\` stay in the
+  source's order.
+- In an ICU message, translate only the text inside the branches. Argument names,
+  \`select\`, \`plural\` and every key (\`female\`, \`other\`) stay as they are.
+- Never add \`\${\`, a backtick or a \`{{\` the source does not have.
 - Respect \`max\` as a hard character limit when it is present.
 - Use each glossary entry's \`tgt\` verbatim.
 - \`role\` sets the register:
@@ -438,10 +444,10 @@ These are plural FAMILIES. Answer with \`{id, forms: {...}}\` — never \`text\`
   language, and \`complete\` when the family is already in the target language and
   is missing forms that language needs. For \`complete\`, keep the existing forms
   as they are written and supply only what is absent, in the same voice.
-- \`plural.placeholders\` lists every placeholder the source uses. You may use
-  any of them and you may leave one out — "One item" is better English than
-  "1 item" — but never invent one that is not in that list. \`#\` is the number
-  itself and is a placeholder like any other.
+- \`plural.placeholders\` lists every placeholder the source uses. One form may
+  leave the number out — "One item" is better English than "1 item" — but each
+  placeholder appears in at least one form, and none is invented. \`#\` is the
+  number itself and is a placeholder like any other.
 - Return no ICU syntax, no braces of your own, and no key names. You are writing
   the text of each form; the engine writes the syntax around it.
 

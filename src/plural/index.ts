@@ -80,7 +80,7 @@ export interface PluralFamily {
   ownRequired: Category[] | null
   /** What the target locale requires — the shape the translation must take. */
   targetRequired: Category[] | null
-  /** Required by its own locale and absent: a live rendering bug. */
+  /** Required by its own locale and absent: the runtime falls back for its numbers. */
   missing: Category[]
   /** Present and not required by its own locale: a form that never renders. */
   extra: Category[]

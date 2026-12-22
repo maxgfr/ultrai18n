@@ -42,11 +42,6 @@ export function encodeCatalog(text: string, format: CatalogFormat): string {
   return out
 }
 
-/** Preserve printf/NSString and simple MessageFormat tokens as multisets. */
-export function catalogPlaceholders(text: string): string[] {
-  return (text.match(/%%|%(?:\d+\$)?[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjtq])?[@diuoxXfFeEgGaAcCsSpn]|\{\d+(?:,[^{}]*)?\}/g) ?? []).sort()
-}
-
 export function extractCatalog(file: string, text: string, map: OffsetMap, format: CatalogFormat): {
   sites: RawSite[]; keys: Set<string>; claimedBytes: number; complete: boolean; problem?: string
 } {
