@@ -1,3 +1,19 @@
+## [1.4.7](https://github.com/maxgfr/ultrai18n/compare/v1.4.6...v1.4.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* compare every catalog by its own keys, and leave the user's files and work alone ([c82a083](https://github.com/maxgfr/ultrai18n/commit/c82a083654fef7694e66003fa9d9ffbdb996e41b))
+* **engine:** update shared engines and maintenance tool ([be8aaac](https://github.com/maxgfr/ultrai18n/commit/be8aaac93867e9d5fc5557c64013063607369fcd))
+* **engine:** update shared engines and maintenance tool ([413da64](https://github.com/maxgfr/ultrai18n/commit/413da649ce96a5ab7432573cc503d7f24eaf3608))
+* **engine:** update shared engines and maintenance tool ([a6cd4eb](https://github.com/maxgfr/ultrai18n/commit/a6cd4eb8cca9603ad4b456e98b93ec6827049937))
+* **engine:** update shared engines and maintenance tool ([03162f9](https://github.com/maxgfr/ultrai18n/commit/03162f982097ae404dc9d4b12348e48c36ca4168))
+* **engine:** update shared engines and maintenance tool ([e8b7ee0](https://github.com/maxgfr/ultrai18n/commit/e8b7ee020a2d3472163683dca5f3951c75cb09d3))
+* **engine:** update shared engines and maintenance tool ([2a10d58](https://github.com/maxgfr/ultrai18n/commit/2a10d587c2779e0337136ad6510495925a1f5bc9))
+* **engine:** update shared engines and maintenance tool ([9968a52](https://github.com/maxgfr/ultrai18n/commit/9968a52f2769318e60400935c85dac141fc79e3d))
+* keep every runtime placeholder, and never call a partial catalog in step ([3a2fe5f](https://github.com/maxgfr/ultrai18n/commit/3a2fe5ffe48acf1630921875fbfe8d056a4a24f5))
+* **locale:** rename languageOf to localeLanguage to clear the engine symbol ([e0c2084](https://github.com/maxgfr/ultrai18n/commit/e0c208483f1b1a2f4f842b796c7ff6c30736d17e))
+
 ## [1.4.6](https://github.com/maxgfr/ultrai18n/compare/v1.4.5...v1.4.6) (2026-12-02)
 
 
