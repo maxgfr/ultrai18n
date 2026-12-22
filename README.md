@@ -158,6 +158,24 @@ the same and is the arrangement the ICU guide recommends. A language vote over a
 only its literal text — never `plural`, `other`, `=0`, `#` or an argument name — and `sync` takes
 placeholders from the parsed arguments, so the branches of a gendered `select` are not variables.
 
+## Locale catalogs
+
+```sh
+ultrai18n scan --repo . --from en --to fr
+ultrai18n sync --repo . --source-locale en
+```
+
+`sync` compares every locale with the source, file by file: missing or empty keys, source text left
+in place, orphans, plural forms, and placeholders (`{{name}}`, `%{name}`, `%1$s`, `<1>`, ICU
+arguments and keys). It exits 1 when an entry is broken or the source has no catalog. When entries are
+only behind it exits 0 and its verdict says `INCOMPLETE`. `.ultrai18n/catalog-state.json` records the
+source each translation was made from; keep it, and the next run lists what is stale.
+
+A translation that renames or drops a placeholder is refused when it is folded, before any file
+changes. `apply` lists the planned texts that have no accepted translation: they stay in the source
+language, and nothing is filled in for them. A locale is its whole tag, so `--to pt-BR` never writes
+in `pt-PT`.
+
 Arrangements are **data, not code**. Three mechanical primitives live in the engine — one form per
 site with the category on its anchor path, every form in one value split by a delimiter, every form
 in one value read by a real parser — and each library is a row in a catalog that cites its own
@@ -189,8 +207,8 @@ const label = `${n} item${n > 1 ? 's' : ''} in your cart`
 ```
 
 The most useful output needs no translation at all. `plurals` exits 1 when a catalog is short of a
-form its own locale selects — a Russian bundle with only `one` and `other` renders the wrong string
-for 2, 3 and 4 right now, in production.
+form its own locale selects — a Russian bundle with only `one` and `other` falls back for 2, 3 and 4
+right now, in production.
 
 ## Handing it to agents
 
