@@ -20,6 +20,9 @@ import {
   closeSync,
   fstatSync,
   fchmodSync,
+  existsSync,
+  copyFileSync,
+  constants,
 } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
@@ -285,7 +288,14 @@ export function apply(opts: ApplyOptions): ApplyReport {
       // nobody thinks to go back and check.
       const dest = join(opts.backupDir, file)
       mkdirSync(dirname(dest), { recursive: true })
-      writeExactly(dest, before, mode)
+      const aside = keepEarlierBackup(dest, before)
+      try {
+        writeExactly(dest, before, mode)
+      } catch (err) {
+        // `dest` still holds the earlier copy, so the one set aside is a repeat.
+        if (aside) unlinkSync(aside)
+        throw err
+      }
       backups.push(dest)
     }
 
@@ -322,6 +332,25 @@ export function apply(opts: ApplyOptions): ApplyReport {
     drift: { hard: refusedFiles.size, recovered: recoveredCount, files: [...refusedFiles].sort() },
     backups,
     ...(opts.vcs ? { vcs: opts.vcs } : {}),
+  }
+}
+
+/**
+ * Set aside the copy an earlier run kept, as `<name>.~1~`, then `.~2~`…
+ *
+ * The second write of a run backs up what the first one wrote. Without this the
+ * text from before either of them would be gone, in the one place it was kept.
+ */
+function keepEarlierBackup(dest: string, next: Buffer): string | null {
+  if (!existsSync(dest) || readFileSync(dest).equals(next)) return null
+  for (let n = 1; ; n++) {
+    const aside = `${dest}.~${n}~`
+    try {
+      copyFileSync(dest, aside, constants.COPYFILE_EXCL)
+      return aside
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+    }
   }
 }
 

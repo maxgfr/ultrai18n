@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Inventory, Site } from './types'
-import { plan as buildPlan, type Group, type Plan } from './plan'
+import { plan as buildPlan, planDigest, type Group, type Plan } from './plan'
 import {
   keyForCategory, scanIcu, serializeArgument, splice, argumentFor, sentenceAround, type PluralFamily,
 } from './plural'
@@ -17,9 +17,10 @@ import {
   type Batch, type BatchResult,
 } from './translate'
 import { apply, type ApplyReport, type Insertion, type Translation } from './apply'
+import { validate, rejects } from './validate'
 import { guardWorkingTree } from './git'
 import { readAdjudications } from './adjudicate'
-import { resolveProvider, type ProviderOverrides, type ResolvedProvider } from './provider'
+import { redactor, resolveProvider, type ProviderOverrides, type ResolvedProvider } from './provider'
 
 export interface RunDir {
   root: string
@@ -70,6 +71,18 @@ export function writeJson(path: string, value: unknown): void {
 const GEN_OPEN = '<!-- ul:gen key=proposals -->'
 const GEN_CLOSE = '<!-- /ul:gen key=proposals -->'
 
+/** A table row's cells. A `|` inside a term is written `\|`. */
+function cellsOf(line: string): string[] {
+  return line.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
+}
+
+/** The source and target of a glossary row, or null when the line is not one that says anything. */
+function termOf(line: string): { source: string; target: string; pin: string } | null {
+  const [, source, target, pin] = cellsOf(line)
+  if (!source || !target || pin === undefined || source === 'source' || /^:?-+:?$/.test(source)) return null
+  return { source, target, pin }
+}
+
 export interface GlossaryEntry {
   text: string
   pin: boolean
@@ -87,20 +100,29 @@ export function readGlossary(path: string): Map<string, GlossaryEntry> {
   if (!existsSync(path)) return out
   const text = readFileSync(path, 'utf8')
   for (const line of text.split('\n')) {
-    const cells = line.split('|').map((c) => c.trim())
-    if (cells.length < 4) continue
-    const [, src, tgt, pin] = cells
-    if (!src || !tgt || src === 'source' || /^-+$/.test(src)) continue
-    out.set(src, { text: tgt, pin: /^(yes|y|true|x)$/i.test(pin ?? '') })
+    const term = termOf(line)
+    if (term) out.set(term.source, { text: term.target, pin: /^(yes|y|true|x)$/i.test(term.pin) })
   }
   return out
 }
 
+/**
+ * The file with its proposals refreshed, and nothing else touched.
+ *
+ * Only the text between the two generated markers is this tool's. A file
+ * without them was written by hand and gets the region appended; a target
+ * filled in inside the region is a decision somebody made there, so its row
+ * stays until they move it.
+ */
 export function writeGlossary(path: string, existing: string | null, proposals: Group[]): string {
+  const region = existing === null ? null : generatedRegion(existing)
+  const filled = region ? existing!.slice(region.start, region.end).split('\n').filter((line) => termOf(line)) : []
+  const kept = new Set(filled.map((line) => termOf(line)!.source))
   const rows = proposals
+    // A row is one line, so a text with a line break cannot be one.
+    .filter((g) => !kept.has(g.text) && !g.text.includes('\n'))
     .slice(0, 20)
     .map((g) => `| ${g.text.replace(/\|/g, '\\|')} |  |  | ${g.role} |`)
-    .join('\n')
   const generated = [
     GEN_OPEN,
     '',
@@ -108,16 +130,13 @@ export function writeGlossary(path: string, existing: string | null, proposals: 
     '',
     '| source | target | pin | role |',
     '|---|---|---|---|',
-    rows,
+    [...filled, ...rows].join('\n'),
     '',
     GEN_CLOSE,
   ].join('\n')
 
-  if (existing && existing.includes(GEN_OPEN) && existing.includes(GEN_CLOSE)) {
-    const before = existing.slice(0, existing.indexOf(GEN_OPEN))
-    const after = existing.slice(existing.indexOf(GEN_CLOSE) + GEN_CLOSE.length)
-    return before + generated + after
-  }
+  if (existing && region) return existing.slice(0, region.start) + generated + existing.slice(region.end)
+  if (existing?.trim()) return `${existing.trimEnd()}\n\n${generated}\n`
 
   return [
     '# Glossary',
@@ -135,6 +154,15 @@ export function writeGlossary(path: string, existing: string | null, proposals: 
     generated,
     '',
   ].join('\n')
+}
+
+/** An opening marker and the first closing one after it, with no other opening between. */
+function generatedRegion(text: string): { start: number; end: number } | null {
+  for (let close = text.indexOf(GEN_CLOSE); close !== -1; close = text.indexOf(GEN_CLOSE, close + 1)) {
+    const start = text.lastIndexOf(GEN_OPEN, close)
+    if (start !== -1) return { start, end: close + GEN_CLOSE.length }
+  }
+  return null
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +216,22 @@ function projectName(repo: string): string {
 // ---------------------------------------------------------------------------
 // translate
 // ---------------------------------------------------------------------------
+
+/**
+ * The inventory and the plan made from it, or a refusal.
+ *
+ * `scan` replaces the first and leaves the second, and the ids still match: the
+ * old plan would then put an old translation over text it never saw.
+ */
+function readRun(dirs: RunDir): { inventory: Inventory; plan: Plan; digest: string } {
+  const inventory = readJson<Inventory>(dirs.inventory, 'inventory.json')
+  const plan = readJson<Plan>(dirs.plan, 'PLAN.json')
+  const digest = planDigest(plan, inventory)
+  if (plan.sourceDigest !== undefined && plan.sourceDigest !== digest) {
+    throw new Error('the text or the languages changed in a scan made after this plan: run `plan` again')
+  }
+  return { inventory, plan, digest }
+}
 
 export interface TranslateOptions {
   out: string
@@ -247,7 +291,7 @@ export async function cmdTranslateApi(
     writeJson(join(opts.out, 'FAILED.json'), { failed })
     throw new Error(`${failed.length} of ${batches.length} batches failed — see FAILED.json; re-run to retry only those`)
   }
-  return { backend: 'api', batches: batches.length, wrote, provider }
+  return { backend: 'api', batches: batches.length, wrote, provider: redactor(provider).provider }
 }
 
 export function cmdTranslate(opts: TranslateOptions): TranslateOutcome {
@@ -330,13 +374,16 @@ export function cmdTranslateApply(out: string): {
   rejected: number
   refused: number
   missing: number
+  /** Answers to an earlier plan, left out. */
+  unknown: number
+  /** What was rejected and why, one line each. */
+  problems: string[]
   translations: Translation[]
   insertions: Insertion[]
   structural: number
 } {
   const dirs = runDir(out)
-  const inventory = readJson<Inventory>(dirs.inventory, 'inventory.json')
-  const p = readJson<Plan>(dirs.plan, 'PLAN.json')
+  const { inventory, plan: p, digest } = readRun(dirs)
   const batches = readBatches(dirs.batches)
   const results = readResults(dirs.results)
   const glossary = readGlossary(dirs.glossary)
@@ -376,19 +423,38 @@ export function cmdTranslateApply(out: string): {
   // Groups already known from the glossary or memory never went to a model.
   for (const group of p.groups) {
     if (group.status !== 'memo' || !group.memo) continue
+    // Whoever wrote the glossary chose the words and their length. A placeholder
+    // it lost is still a blank where a value was.
+    const violations = validate(group, group.memo.text).filter((v) => v.validator === 'V1' || v.validator === 'V2')
+    if (rejects(violations)) {
+      report.rejected.push({ groupId: group.id, text: group.memo.text, violations })
+      continue
+    }
     for (const id of [...group.sites, ...group.mirrors]) {
       translations.push({ id, text: group.memo.text })
     }
   }
 
-  writeJson(dirs.translations, { schemaVersion: 1, translations, insertions, report })
-  if (structural.length) writeJson(join(out, 'PLURALS.todo.json'), { schemaVersion: 1, families: structural })
+  writeJson(dirs.translations, { schemaVersion: 1, planDigest: digest, translations, insertions, report })
+  // Emptied when this plan leaves nothing: the list of an earlier one would send
+  // somebody to edit code for forms nobody asked for.
+  const pluralTodo = join(out, 'PLURALS.todo.json')
+  if (structural.length || existsSync(pluralTodo)) writeJson(pluralTodo, { schemaVersion: 1, families: structural })
 
   return {
     accepted: report.accepted.length,
     rejected: report.rejected.length,
     refused: report.refused.length,
     missing: report.missing.length,
+    unknown: report.unknown.length,
+    problems: report.rejected.map((r) => {
+      const group = byGroup.get(r.groupId)
+      const what = group?.status === 'memo' ? 'glossary: ' : ''
+      return `${r.groupId}  ${what}${JSON.stringify(group?.text ?? '')} → ${JSON.stringify(r.text)}: ${r.violations
+        .filter((v) => v.severity === 'reject')
+        .map((v) => v.message)
+        .join('; ')}`
+    }),
     translations,
     insertions,
     structural: structural.length,
@@ -404,6 +470,8 @@ export interface StructuralTodo {
   why: string
   count: string | null
   forms: Record<string, string>
+  /** What the family said before the edit, so an edit that never happened shows. */
+  sourceForms?: Record<string, string>
   targetCategories: string[]
 }
 
@@ -429,6 +497,7 @@ export function writeFamily(
   bySiteId: Map<string, Site>,
 ): { translations: Translation[]; insertions: Insertion[]; todo?: StructuralTodo } {
   const target = family.targetRequired ?? family.sourceCategories
+  const sourceForms = Object.fromEntries(family.forms.map((f) => [f.category, f.value]))
 
   if (family.writeMode === 'code-edit') {
     return {
@@ -442,6 +511,7 @@ export function writeFamily(
         why: family.blocked ?? 'this family cannot be written by byte offset',
         count: family.count,
         forms,
+        sourceForms,
         targetCategories: [...target],
       },
     }
@@ -481,6 +551,7 @@ export function writeFamily(
             why: family.blocked ?? 'this family could not be rebuilt from its parts by the engine',
             count: family.count,
             forms,
+            sourceForms,
             targetCategories: [...target],
           },
         }
@@ -623,12 +694,18 @@ export interface ApplyFlags {
 export function cmdApply(repo: string, out: string, flags: ApplyFlags) {
   const { write, recover } = flags
   const dirs = runDir(out)
-  const inventory = readJson<Inventory>(dirs.inventory, 'inventory.json')
-  const p = readJson<Plan>(dirs.plan, 'PLAN.json')
-  const { translations, insertions = [] } = readJson<{
+  const { inventory, plan: p, digest } = readRun(dirs)
+  const { translations, insertions = [], planDigest: foldedFor } = readJson<{
+    planDigest?: string
     translations: Translation[]
     insertions?: Insertion[]
   }>(dirs.translations, 'TRANSLATIONS.json')
+  if (foldedFor !== digest) {
+    throw new Error(
+      'the accepted translations answer another plan than the current one, and writing them would put old text ' +
+        'over what the files say now: run `translate --apply` again',
+    )
+  }
 
   const groups = p.groups
     .filter((g) => g.status === 'pending' || g.status === 'memo')
@@ -661,6 +738,8 @@ export function cmdApply(repo: string, out: string, flags: ApplyFlags) {
       const at = sites.get(g.sites[0]!)
       return { groupId: g.id, at: at ? `${at.file}:${at.line}` : g.sites[0]!, text: g.text }
     })
-  writeJson(dirs.applyReport, report)
+  // The record of a write, kept until another write replaces it: a preview is
+  // not one, and neither is an attempt that changed no file.
+  if (write && (report.files.written > 0 || !existsSync(dirs.applyReport))) writeJson(dirs.applyReport, report)
   return report
 }

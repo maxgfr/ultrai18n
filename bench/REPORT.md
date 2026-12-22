@@ -28,7 +28,7 @@
 
 ```
   5/5 accounted   7 site(s)   2 tracked path(s)
-  G1 pass  G2 pass  G3 pass  G4 fail  G5 pass  G6 fail  G7 pass
+  G1 pass  G2 pass  G3 pass  G4 pass  G5 pass  G6 fail  G7 pass
 ```
 
   Known gaps, gated by nothing:

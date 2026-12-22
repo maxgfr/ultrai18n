@@ -1113,13 +1113,13 @@ function walk(root, opts = {}) {
     const skillsHere = skills.size > 0 && /^\.[^/]+\/skills$/.test(frame.rel);
     let rules = frame.rules;
     if (useGitignore && !frame.rel) {
-      const parsed2 = parseGitignore(readInfoExclude(gitDir2), "", ".git/info/exclude");
-      if (parsed2.length) rules = [...rules, ...parsed2];
+      const parsed22 = parseGitignore(readInfoExclude(gitDir2), "", ".git/info/exclude");
+      if (parsed22.length) rules = [...rules, ...parsed22];
     }
     if (useGitignore && entries.some((e) => e.name === ".gitignore")) {
       const source = frame.rel ? `${frame.rel}/.gitignore` : ".gitignore";
-      const parsed2 = parseGitignore(readText(join(frame.dir, ".gitignore")), frame.rel, source);
-      if (parsed2.length) rules = [...rules, ...parsed2];
+      const parsed22 = parseGitignore(readText(join(frame.dir, ".gitignore")), frame.rel, source);
+      if (parsed22.length) rules = [...rules, ...parsed22];
     }
     for (const entry2 of entries) {
       const name2 = entry2.name;
@@ -2132,9 +2132,9 @@ function extractReexports(rel2, content, localSymbols) {
   const localDeclOf = /* @__PURE__ */ new Map();
   for (const s of localSymbols) if (!localDeclOf.has(s.name)) localDeclOf.set(s.name, s);
   const scanned = blankComments(content);
-  const named = /export\s*\{([\s\S]*?)\}\s*(?:from\s*['"]([^'"]+)['"])?\s*;?/g;
+  const named2 = /export\s*\{([\s\S]*?)\}\s*(?:from\s*['"]([^'"]+)['"])?\s*;?/g;
   let m;
-  while ((m = named.exec(scanned)) && out2.length < MAX_REEXPORTS) {
+  while ((m = named2.exec(scanned)) && out2.length < MAX_REEXPORTS) {
     const from = m[2];
     const listAt = m.index + m[0].indexOf("{") + 1;
     let cursor = 0;
@@ -7742,11 +7742,11 @@ var init_web_tree_sitter = __esm({
       /**
        * Get the node type id for a node type name.
        */
-      idForNodeType(type, named) {
+      idForNodeType(type, named2) {
         const typeLength = C.lengthBytesUTF8(type);
         const typeAddress = C._malloc(typeLength + 1);
         C.stringToUTF8(type, typeAddress, typeLength + 1);
-        const result = C._ts_language_symbol_for_name(this[0], typeAddress, typeLength, named ? 1 : 0);
+        const result = C._ts_language_symbol_for_name(this[0], typeAddress, typeLength, named2 ? 1 : 0);
         C._free(typeAddress);
         return result || null;
       }
@@ -8867,8 +8867,8 @@ function nextDeclarator(decl) {
   return decl.childForFieldName("declarator") ?? (UNNAMED_CHAIN.has(decl.type) ? decl.namedChildren[0] ?? null : null);
 }
 function nameOf(node) {
-  const named = node.childForFieldName("name");
-  if (named?.text) return named.text;
+  const named2 = node.childForFieldName("name");
+  if (named2?.text) return named2.text;
   let decl = node.childForFieldName("declarator");
   while (decl) {
     const inner = decl.childForFieldName("name");
@@ -9039,8 +9039,8 @@ function isGoInstantiation(node) {
   const index2 = node.childForFieldName("index");
   if (!index2) return false;
   if (/type/.test(index2.type)) return true;
-  const named = index2.type === "unary_expression" && index2.text.startsWith("*") ? index2.childForFieldName("operand") : index2;
-  return named?.type === "identifier" && (/^[A-Z]/.test(named.text) || GO_PREDECLARED.has(named.text));
+  const named2 = index2.type === "unary_expression" && index2.text.startsWith("*") ? index2.childForFieldName("operand") : index2;
+  return named2?.type === "identifier" && (/^[A-Z]/.test(named2.text) || GO_PREDECLARED.has(named2.text));
 }
 function receiverName(name2) {
   if (!name2) return void 0;
@@ -10892,11 +10892,11 @@ function capCallSites(sites, max) {
   let kept = sites.slice();
   if (sites.length > max) {
     const keep = new Uint8Array(sites.length);
-    const named = /* @__PURE__ */ new Set();
+    const named2 = /* @__PURE__ */ new Set();
     let n = 0;
     for (let i2 = 0; i2 < sites.length && n < max; i2++) {
-      if (named.has(sites[i2].name)) continue;
-      named.add(sites[i2].name);
+      if (named2.has(sites[i2].name)) continue;
+      named2.add(sites[i2].name);
       keep[i2] = 1;
       n++;
     }
@@ -10977,9 +10977,9 @@ function collectAll(root, spec, defNames, maxCalls) {
     if (wantNames && type === "import_statement") {
       for (const clause of kids) {
         if (clause.type !== "import_clause") continue;
-        for (const named of clause.namedChildren) {
-          if (named.type !== "named_imports") continue;
-          for (const specifier of named.namedChildren) {
+        for (const named2 of clause.namedChildren) {
+          if (named2.type !== "named_imports") continue;
+          for (const specifier of named2.namedChildren) {
             if (specifier.type !== "import_specifier") continue;
             const nm = specifier.childForFieldName("name") ?? specifier.namedChildren[0];
             if (nm?.text) namesFound.add(nm.text);
@@ -12738,18 +12738,18 @@ function inspectPersistedIndex(repo, indexDir = INDEX_DIR) {
     const code = e.code;
     return { unusable: code === "ENOENT" || code === "ENOTDIR" ? "absent" : "unreadable" };
   }
-  let parsed2;
+  let parsed22;
   try {
-    parsed2 = JSON.parse(text);
+    parsed22 = JSON.parse(text);
   } catch {
     return { unusable: "corrupt" };
   }
-  if (parsed2 === null || typeof parsed2 !== "object" || Array.isArray(parsed2) || typeof parsed2.schemaVersion !== "number") {
+  if (parsed22 === null || typeof parsed22 !== "object" || Array.isArray(parsed22) || typeof parsed22.schemaVersion !== "number") {
     return { unusable: "corrupt" };
   }
-  if (parsed2.schemaVersion !== SCHEMA_VERSION) return { unusable: "schema" };
-  if (parsed2.extractorVersion !== EXTRACTOR_VERSION) return { unusable: "extractor" };
-  const cacheMap = parseCacheEntries(parsed2);
+  if (parsed22.schemaVersion !== SCHEMA_VERSION) return { unusable: "schema" };
+  if (parsed22.extractorVersion !== EXTRACTOR_VERSION) return { unusable: "extractor" };
+  const cacheMap = parseCacheEntries(parsed22);
   if (!cacheMap) return { unusable: "corrupt" };
   for (const [rel2, entry2] of cacheMap) {
     if (entry2.mtimeMs !== void 0 && untrustedMtime(entry2.mtimeMs, written)) {
@@ -12760,12 +12760,12 @@ function inspectPersistedIndex(repo, indexDir = INDEX_DIR) {
   return {
     cacheMap,
     meta: {
-      engineVersion: parsed2.engineVersion,
-      commit: parsed2.commit,
-      graphSha1: parsed2.graphSha1,
-      symbolsSha1: parsed2.symbolsSha1,
-      embed: parsed2.embed,
-      extraction: parseExtractionProfile(parsed2.extraction)
+      engineVersion: parsed22.engineVersion,
+      commit: parsed22.commit,
+      graphSha1: parsed22.graphSha1,
+      symbolsSha1: parsed22.symbolsSha1,
+      embed: parsed22.embed,
+      extraction: parseExtractionProfile(parsed22.extraction)
     }
   };
 }
@@ -13584,16 +13584,16 @@ function resolveDocLink(fromRel, spec, ctx) {
     posix2.join(q, "index.md"),
     posix2.join(q, "index.mdx")
   ];
-  let decoded = p;
+  let decoded2 = p;
   try {
-    decoded = norm(decodeURIComponent(p));
+    decoded2 = norm(decodeURIComponent(p));
   } catch {
   }
-  if (decoded.startsWith("..")) return { kind: "dangling", reason: "escapes-repo-root" };
-  const hit = firstExisting(ctx, decoded === p ? probes(p) : [...probes(p), ...probes(decoded)]);
+  if (decoded2.startsWith("..")) return { kind: "dangling", reason: "escapes-repo-root" };
+  const hit = firstExisting(ctx, decoded2 === p ? probes(p) : [...probes(p), ...probes(decoded2)]);
   if (hit) return { kind: "resolved", target: hit };
   if (!p || ctx.dirSet.has(p)) return { kind: "external" };
-  if (ctx.root && [p, decoded].some((q) => existsSync6(join9(ctx.root, q)))) return { kind: "external" };
+  if (ctx.root && [p, decoded2].some((q) => existsSync6(join9(ctx.root, q)))) return { kind: "external" };
   return { kind: "dangling", reason: "missing-target" };
 }
 function resolveJs(fromRel, rawSpec, ctx) {
@@ -15620,11 +15620,11 @@ function stopwordRescue(scan22, query) {
   if (!dropped.length) return void 0;
   const distinct = new Set(dropped.map((t) => t.toLowerCase()));
   if (distinct.size === 1 && !keywords(query).length) return (raw) => distinct.has(raw.toLowerCase());
-  const named = dropped.filter((t) => /[A-Z]/.test(t));
-  if (!named.length) return void 0;
+  const named2 = dropped.filter((t) => /[A-Z]/.test(t));
+  if (!named2.length) return void 0;
   const docs = bm25DocsFor(scan22);
   const declared = new Set(
-    named.filter((t) => {
+    named2.filter((t) => {
       const lower = t.toLowerCase();
       return docs.some((d) => d.exactNames.has(lower) && d.symbols.includes(t));
     })
@@ -17030,8 +17030,8 @@ function createCallBinder(scan22, pairs, opts = {}) {
         else if (!recall && aliases.names.get(receiver)?.external === true) r = OUTSIDE;
         else if (!recall && functionResult(receiver)) r = UNNAMED;
         else if (!SHAPED.has(family)) {
-          const named = typeNamedLike(receiver);
-          r = named ? self(named) : reading("foreign", receiver, void 0, aliases.names.get(receiver)?.name ?? receiver, namesType(receiver));
+          const named2 = typeNamedLike(receiver);
+          r = named2 ? self(named2) : reading("foreign", receiver, void 0, aliases.names.get(receiver)?.name ?? receiver, namesType(receiver));
         }
         if (r) {
           byReceiver.set(receiver, r);
@@ -17062,8 +17062,8 @@ function createCallBinder(scan22, pairs, opts = {}) {
       const d = e?.signature ? declaredType(e.signature, receiver) : void 0;
       if (d?.qualifier !== void 0 && !recall && aliases.modules.get(d.qualifier) === null) return OUTSIDE;
       if (d !== void 0 && ownTypes.has(d.type)) return self(d.type);
-      const named = d === void 0 ? typeNamedLike(receiver) : void 0;
-      if (named) return self(named);
+      const named2 = d === void 0 ? typeNamedLike(receiver) : void 0;
+      if (named2) return self(named2);
       return reading("foreign", receiver, void 0, d?.type ?? aliases.names.get(receiver)?.name ?? receiver, d === void 0 && namesType(receiver));
     };
     const resolve132 = (name2, how) => {
@@ -18396,12 +18396,12 @@ var init_memory = __esm({
 function readJson(path, label, warnings) {
   const raw = readText(path);
   if (!raw) return void 0;
-  let parsed2;
+  let parsed22;
   try {
-    parsed2 = JSON.parse(raw);
+    parsed22 = JSON.parse(raw);
   } catch (e) {
-    parsed2 = tolerantJsonParse(raw);
-    if (parsed2 === void 0) {
+    parsed22 = tolerantJsonParse(raw);
+    if (parsed22 === void 0) {
       if (label && warnings) {
         const reason = String(e instanceof Error ? e.message : e).split("\n")[0];
         warnings.push(`malformed ${label}: ${reason}`);
@@ -18409,7 +18409,7 @@ function readJson(path, label, warnings) {
       return void 0;
     }
   }
-  if (parsed2 && typeof parsed2 === "object" && !Array.isArray(parsed2)) return parsed2;
+  if (parsed22 && typeof parsed22 === "object" && !Array.isArray(parsed22)) return parsed22;
   if (label && warnings) warnings.push(`malformed ${label}: not a JSON object`);
   return void 0;
 }
@@ -20224,18 +20224,18 @@ function wordpiece(word, model) {
   const longest = maxPieceChars(model);
   while (start2 < n) {
     let end = Math.min(n, start2 + longest);
-    let match = -1;
+    let match2 = -1;
     while (end > start2) {
       const piece = start2 === 0 ? word.slice(start2, end) : "##" + word.slice(start2, end);
       const id = model.vocab.get(piece);
       if (id !== void 0) {
-        match = id;
+        match2 = id;
         break;
       }
       end--;
     }
-    if (match === -1) return model.unkId >= 0 ? [model.unkId] : [];
-    ids.push(match);
+    if (match2 === -1) return model.unkId >= 0 ? [model.unkId] : [];
+    ids.push(match2);
     start2 = end;
   }
   return ids;
@@ -21335,12 +21335,12 @@ function createFramer() {
           return out2;
         }
         const headers = decoder.decode(buffer.subarray(0, end));
-        const match = /content-length:\s*(\d+)/i.exec(headers);
-        if (!match) {
+        const match2 = /content-length:\s*(\d+)/i.exec(headers);
+        if (!match2) {
           drop(end + 4);
           continue;
         }
-        const length = Number(match[1]);
+        const length = Number(match2[1]);
         if (!Number.isSafeInteger(length) || length < 0 || length > MAX_FRAME_BYTES) {
           drop(end + 4);
           continue;
@@ -22388,8 +22388,8 @@ function checkRules(graph, rules, opts = {}) {
     const toMatch = compileGlobs(toList(rule2.to));
     if (!fromMatch || !toMatch) continue;
     let vacuous = false;
-    for (const [side, match] of [["from", fromMatch], ["to", toMatch]]) {
-      if (graph.files.some((f) => match(f.rel))) continue;
+    for (const [side, match2] of [["from", fromMatch], ["to", toMatch]]) {
+      if (graph.files.some((f) => match2(f.rel))) continue;
       vacuous = true;
       out2.push({ rule: rule2.name, from: toList(rule2[side]).join(", "), to: `\`${side}\` matches no indexed file`, kind: "unmatched", severity: "warn" });
     }
@@ -24081,14 +24081,14 @@ function validateArgs(schema, args2) {
 }
 function structuredContentFor(text, capped, hasSchema) {
   if (capped || !hasSchema) return void 0;
-  let parsed2;
+  let parsed22;
   try {
-    parsed2 = JSON.parse(text);
+    parsed22 = JSON.parse(text);
   } catch {
     return void 0;
   }
-  if (parsed2 === null || typeof parsed2 !== "object" || Array.isArray(parsed2)) return void 0;
-  return parsed2;
+  if (parsed22 === null || typeof parsed22 !== "object" || Array.isArray(parsed22)) return void 0;
+  return parsed22;
 }
 function negotiateProtocol(requested) {
   return typeof requested === "string" && PROTOCOL_VERSIONS.includes(requested) ? requested : LATEST_PROTOCOL;
@@ -24133,16 +24133,16 @@ function capResponse(text, tool, repo, maxBytes, wholeRepo = true, onWire) {
 function resourceLinkFor(text, tool) {
   const artifactName = ARTIFACT_FOR[tool];
   if (!artifactName) return void 0;
-  let parsed2;
+  let parsed22;
   try {
-    parsed2 = JSON.parse(text);
+    parsed22 = JSON.parse(text);
   } catch {
     return void 0;
   }
-  if (parsed2.truncated !== true || typeof parsed2.artifact !== "string") return void 0;
+  if (parsed22.truncated !== true || typeof parsed22.artifact !== "string") return void 0;
   return {
     type: "resource_link",
-    uri: pathToFileURL3(parsed2.artifact).href,
+    uri: pathToFileURL3(parsed22.artifact).href,
     name: artifactName,
     description: `The full ${tool} result this call was too large to inline.`,
     mimeType: "application/json"
@@ -25350,9 +25350,9 @@ async function callTool(name2, args2, repo, progress, walkRepo = async (r) => ({
       }
       const absent = explainNoCallers(scan22, lookup, index2);
       if (!absent) {
-        const named = rawCallerSitesFor(scan22, lookup).length;
+        const named2 = rawCallerSitesFor(scan22, lookup).length;
         throw new Error(
-          `no symbol named "${lookup}" in the index` + (named ? ` (${named} call site(s) use the name; raw:true lists them)` : "") + notIndexedNote(scan22, lookup)
+          `no symbol named "${lookup}" in the index` + (named2 ? ` (${named2} call site(s) use the name; raw:true lists them)` : "") + notIndexedNote(scan22, lookup)
         );
       }
       return JSON.stringify(withCoverage(args2.lsp === true ? await callersWithLsp(scan22, repo, lspRef, absent, lsp) : absent, coverage), null, 2);
@@ -25776,19 +25776,19 @@ async function runMcpServer(opts = {}) {
       }
       const trimmed = line2.trim();
       if (!trimmed) continue;
-      let parsed2;
+      let parsed22;
       try {
-        parsed2 = JSON.parse(trimmed);
+        parsed22 = JSON.parse(trimmed);
       } catch {
         send({ id: null, error: { code: -32700, message: "parse error" } });
         continue;
       }
-      if (Array.isArray(parsed2) && parsed2.length === 0) {
+      if (Array.isArray(parsed22) && parsed22.length === 0) {
         send({ id: null, error: { code: -32600, message: "invalid request" } });
         continue;
       }
-      if (Array.isArray(parsed2)) {
-        const replies = parsed2.map(dispatch);
+      if (Array.isArray(parsed22)) {
+        const replies = parsed22.map(dispatch);
         const sendBatch = (settled) => {
           const answered = settled.filter((r) => r !== void 0);
           if (answered.length > 0) send(answered);
@@ -25796,7 +25796,7 @@ async function runMcpServer(opts = {}) {
         if (replies.some((r) => r instanceof Promise)) track(Promise.all(replies).then(sendBatch));
         else sendBatch(replies);
       } else {
-        const reply = dispatch(parsed2);
+        const reply = dispatch(parsed22);
         if (reply instanceof Promise) track(reply.then((r) => r ? send(r) : void 0));
         else if (reply) send(reply);
       }
@@ -26972,11 +26972,11 @@ function extractTags(ext, content) {
     if (!tree) return [];
     const out2 = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const match of query.matches(tree.rootNode)) {
+    for (const match2 of query.matches(tree.rootNode)) {
       let name2;
       let kind;
       let line2 = 0;
-      for (const capture of match.captures) {
+      for (const capture of match2.captures) {
         if (capture.name === "name") {
           name2 = capture.node.text;
           line2 = capture.node.startPosition.row + 1;
@@ -29010,9 +29010,9 @@ ${HELP}`);
       const entry2 = found && flags2.withCaller ? withCallerIds(scan22, found) : found;
       const answer = entry2 ?? explainNoCallers(scan22, ref2, index2);
       if (!answer) {
-        const named = rawCallerSitesFor(scan22, ref2).length;
+        const named2 = rawCallerSitesFor(scan22, ref2).length;
         throw new Error(
-          `no symbol named "${ref2}" in the index` + (named ? ` (${named} call site(s) use the name; \`callers --raw ${ref2}\` lists them)` : "") + notIndexedNote(scan22, ref2)
+          `no symbol named "${ref2}" in the index` + (named2 ? ` (${named2} call site(s) use the name; \`callers --raw ${ref2}\` lists them)` : "") + notIndexedNote(scan22, ref2)
         );
       }
       const reading = resolveSymbolRef(scan22, ref2)?.reading;
@@ -31055,11 +31055,11 @@ var Language2 = class _Language {
   /**
    * Get the node type id for a node type name.
    */
-  idForNodeType(type, named) {
+  idForNodeType(type, named2) {
     const typeLength = C2.lengthBytesUTF8(type);
     const typeAddress = C2._malloc(typeLength + 1);
     C2.stringToUTF8(type, typeAddress, typeLength + 1);
-    const result = C2._ts_language_symbol_for_name(this[0], typeAddress, typeLength, named ? 1 : 0);
+    const result = C2._ts_language_symbol_for_name(this[0], typeAddress, typeLength, named2 ? 1 : 0);
     C2._free(typeAddress);
     return result || null;
   }
@@ -33902,10 +33902,10 @@ function extractTs(file, text, tree, map) {
       }
       case "string": {
         const container = classifyStringContainer(node);
-        const decoded = decodeString(node);
-        recordTokens(node, decoded.value, container, { enums, compared, persisted }, file);
+        const decoded2 = decodeString(node);
+        recordTokens(node, decoded2.value, container, { enums, compared, persisted }, file);
         const kind = container.attrName !== void 0 ? "attr" : "string-literal";
-        push(node, kind, decoded.value, null, decoded.quote, [], container, decoded.escapes);
+        push(node, kind, decoded2.value, null, decoded2.quote, [], container, decoded2.escapes);
         return false;
       }
       case "template_string": {
@@ -34575,8 +34575,8 @@ function anchorPath2(node) {
   let cur = node;
   let child = null;
   while (cur) {
-    const named = nameOf2(cur);
-    if (named) segments.push(named);
+    const named2 = nameOf2(cur);
+    if (named2) segments.push(named2);
     else if (child && segments.length === 0 && ORDINAL_CONTAINERS2.has(cur.type)) {
       segments.push(`[${ordinalOf(cur, child)}]`);
     }
@@ -34630,8 +34630,8 @@ function calleeName(call2) {
 function enclosingSymbol2(node) {
   let cur = node.parent;
   while (cur) {
-    const named = nameOf2(cur);
-    if (named) return named;
+    const named2 = nameOf2(cur);
+    if (named2) return named2;
     cur = cur.parent;
   }
   return null;
@@ -35255,16 +35255,16 @@ function extractJson(file, text, map) {
       continue;
     }
     if (c2 === '"' || c2 === "'") {
-      const parsed2 = readString(text, i2, c2);
-      if (!parsed2) {
+      const parsed3 = readString(text, i2, c2);
+      if (!parsed3) {
         complete = false;
         break;
       }
-      const isKey = isKeyPosition(text, parsed2.end, n);
+      const isKey = isKeyPosition(text, parsed3.end, n);
       const top = stack[stack.length - 1];
       if (isKey) {
-        if (top?.type === "object") top.key = parsed2.value;
-        keys.add(parsed2.value);
+        if (top?.type === "object") top.key = parsed3.value;
+        keys.add(parsed3.value);
       }
       sites.push(
         site(
@@ -35272,18 +35272,18 @@ function extractJson(file, text, map) {
           currentPath(),
           isKey ? "key" : "scalar",
           i2,
-          parsed2.end,
-          parsed2.value,
+          parsed3.end,
+          parsed3.value,
           c2,
           [],
           map,
           text,
           { isKey, siblingKeys: [] },
-          parsed2.escapes
+          parsed3.escapes
         )
       );
-      claimed += map.byteOf(parsed2.end) - map.byteOf(i2);
-      i2 = parsed2.end;
+      claimed += map.byteOf(parsed3.end) - map.byteOf(i2);
+      i2 = parsed3.end;
       continue;
     }
     if (c2 === "{") {
@@ -35660,9 +35660,9 @@ function extractCss(file, text, map, range) {
   const from = range?.from ?? 0;
   const to = range?.to ?? text.length;
   const body2 = range ? text.slice(from, to) : text;
-  for (const match of body2.matchAll(/\/\*[\s\S]*?\*\//g)) {
-    const at = from + (match.index ?? 0);
-    const raw = match[0];
+  for (const match2 of body2.matchAll(/\/\*[\s\S]*?\*\//g)) {
+    const at = from + (match2.index ?? 0);
+    const raw = match2[0];
     const value = raw.slice(2, -2).split("\n").map((l) => l.replace(/^\s*\*+ ?/, "").trim()).join("\n").trim();
     if (!new RegExp("\\p{L}{2,}", "u").test(value)) continue;
     const s0 = site2(file, `comment[${index2++}]`, "comment", at, at + raw.length, value, null, map, text);
@@ -35673,16 +35673,16 @@ function extractCss(file, text, map, range) {
     s0.linePrefix = gutter;
     sites.push(s0);
   }
-  for (const match of body2.matchAll(/content\s*:\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g)) {
-    const at = from + (match.index ?? 0);
-    const quoteAt = at + match[0].indexOf(match[1]);
-    const raw = match[0].slice(match[0].indexOf(match[1]));
-    const value = match[2];
+  for (const match2 of body2.matchAll(/content\s*:\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+    const at = from + (match2.index ?? 0);
+    const quoteAt = at + match2[0].indexOf(match2[1]);
+    const raw = match2[0].slice(match2[0].indexOf(match2[1]));
+    const value = match2[2];
     if (!new RegExp("\\p{L}{2,}", "u").test(value)) continue;
-    sites.push(site2(file, `content[${index2++}]`, "string-literal", quoteAt, quoteAt + raw.length, value, match[1], map, text));
+    sites.push(site2(file, `content[${index2++}]`, "string-literal", quoteAt, quoteAt + raw.length, value, match2[1], map, text));
   }
-  for (const match of body2.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) identifiers.add(match[1]);
-  for (const match of body2.matchAll(/--([\w-]+)\s*:/g)) identifiers.add(`--${match[1]}`);
+  for (const match2 of body2.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) identifiers.add(match2[1]);
+  for (const match2 of body2.matchAll(/--([\w-]+)\s*:/g)) identifiers.add(`--${match2[1]}`);
   sites.sort((a, b) => a.span.start - b.span.start);
   return { sites, claimedBytes: map.byteOf(to) - map.byteOf(from), identifiers };
 }
@@ -35858,13 +35858,13 @@ function extractHtml(file, text, map, range) {
     }
     if (!isSvgText && !new RegExp("\\p{L}{2,}", "u").test(chunk)) return;
     const qualified2 = resourcePath();
-    const named = qualified2 !== null && /^string(?:-array)?\[/.test(qualified2);
-    for (const match of chunk.matchAll(/\S[^\n]*\S|\S/g)) {
-      const body2 = match[0];
+    const named2 = qualified2 !== null && /^string(?:-array)?\[/.test(qualified2);
+    for (const match2 of chunk.matchAll(/\S[^\n]*\S|\S/g)) {
+      const body2 = match2[0];
       if (!new RegExp("\\p{L}{2,}", "u").test(body2)) continue;
       if (/^\{\{[^}]*\}\}$|^\{[^}]*\}$|^<%.*%>$/.test(body2.trim())) continue;
-      const from = at + (match.index ?? 0);
-      const numbered = qualified2 === null || named ? `${enclosing || "root"}/text[${index2++}]` : void 0;
+      const from = at + (match2.index ?? 0);
+      const numbered = qualified2 === null || named2 ? `${enclosing || "root"}/text[${index2++}]` : void 0;
       push(
         qualified2 ?? numbered,
         "prose-run",
@@ -35879,7 +35879,7 @@ function extractHtml(file, text, map, range) {
         },
         void 0,
         void 0,
-        named ? numbered : void 0
+        named2 ? numbered : void 0
       );
     }
   }
@@ -35928,13 +35928,13 @@ function extractHtml(file, text, map, range) {
     return `${parent.tag}[${owner2}]/item[${quantity}]`;
   }
   function extractAttributes(tagBody, base, tag) {
-    for (const match of tagBody.matchAll(/([@:\w[\]().-]+)\s*=\s*(["'])((?:\\.|(?!\2)[^\\])*)\2/g)) {
-      const rawName = match[1];
+    for (const match2 of tagBody.matchAll(/([@:\w[\]().-]+)\s*=\s*(["'])((?:\\.|(?!\2)[^\\])*)\2/g)) {
+      const rawName = match2[1];
       const name2 = rawName.replace(BOUND_PREFIX, "").replace(/[[\]]/g, "");
       identifiers.add(name2);
-      const value = match[3];
-      const quote = match[2];
-      const valueAt = base + (match.index ?? 0) + match[0].lastIndexOf(quote + value + quote);
+      const value = match2[3];
+      const quote = match2[2];
+      const valueAt = base + (match2.index ?? 0) + match2[0].lastIndexOf(quote + value + quote);
       const isMeta = tag === "meta" && /^content$/i.test(name2);
       if (isMeta) {
         const metaName = metaKey(tagBody);
@@ -36024,9 +36024,9 @@ function extractMarkdown2(file, text, map, range) {
   const emitRuns = (raw, startChar, pathPrefix2) => {
     const masked = mask(raw);
     let runIndex = 0;
-    for (const match of masked.matchAll(/[^\s][^\n]*?(?=\s{2,}|$)/gm)) {
-      const at = match.index ?? 0;
-      const slice = match[0];
+    for (const match2 of masked.matchAll(/[^\s][^\n]*?(?=\s{2,}|$)/gm)) {
+      const at = match2.index ?? 0;
+      const slice = match2[0];
       const trimmed = slice.trimEnd();
       if (!new RegExp("\\p{L}{2,}", "u").test(trimmed)) continue;
       const from = startChar + at;
@@ -36126,10 +36126,10 @@ function extractMarkdown2(file, text, map, range) {
 }
 function blank2(s, re, keep) {
   return s.replace(new RegExp(re.source, re.flags), (...args2) => {
-    const match = args2.slice(0, -2);
+    const match2 = args2.slice(0, -2);
     const whole = args2[0];
     if (!keep) return " ".repeat(whole.length);
-    return keep(match);
+    return keep(match2);
   });
 }
 function keepGroup(m, group) {
@@ -36813,14 +36813,14 @@ function extractCatalog(file, text, map, format) {
       };
       skip();
       while (i2 < text.length) {
-        const key = quoted(), decoded = decodeCatalog(text.slice(key.start + 1, key.end - 1), format);
+        const key = quoted(), decoded2 = decodeCatalog(text.slice(key.start + 1, key.end - 1), format);
         skip();
         if (text[i2++] !== "=") throw new Error("expected =");
         skip();
         const value = quoted();
         skip();
         if (text[i2++] !== ";") throw new Error("expected ;");
-        emit2(decoded, value.start, value.end, '"');
+        emit2(decoded2, value.start, value.end, '"');
         skip();
       }
     } else {
@@ -37450,10 +37450,10 @@ function scanIcu(text) {
         ok = false;
         return;
       }
-      const parsed2 = parseArgument(text, i2, close, depth);
-      if (parsed2) {
-        args2.push(parsed2);
-        for (const branch of parsed2.branches) visit(branch.start, branch.end, depth + 1);
+      const parsed3 = parseArgument(text, i2, close, depth);
+      if (parsed3) {
+        args2.push(parsed3);
+        for (const branch of parsed3.branches) visit(branch.start, branch.end, depth + 1);
       } else {
         const inner = text.slice(i2 + 1, close).trim();
         if (inner) placeholders.push(inner.split(",")[0].trim());
@@ -37585,11 +37585,11 @@ function icuLiteralText(text) {
       }
       const close = matchBrace2(text, i2);
       if (close === -1 || close >= to) break;
-      const parsed2 = parseArgument(text, i2, close, 0);
+      const parsed3 = parseArgument(text, i2, close, 0);
       out2.push(" ");
-      if (parsed2) {
-        for (const branch of parsed2.branches) {
-          visit(branch.start, branch.end, parsed2.type !== "select");
+      if (parsed3) {
+        for (const branch of parsed3.branches) {
+          visit(branch.start, branch.end, parsed3.type !== "select");
           out2.push(" ");
         }
       }
@@ -38647,41 +38647,117 @@ function isCognate(value) {
 }
 
 // src/locale.ts
-var TAG = "([a-z]{2,3}(?:[-_][A-Z][a-z]{3})?(?:[-_](?:[A-Z]{2}|\\d{3}))?)";
+var SCRIPT = "(?:[A-Z][a-z]{3}|arab|cyrl|deva|hans|hant|latn)";
+var TAG = `((?:[a-z]{2,3}|[A-Z]{2})(?:[-_]${SCRIPT})?(?:[-_](?:[A-Za-z]{2}|\\d{3}))?)`;
+var DIR = "(?:locales?|i18n|langs?|translations|messages)";
+var DATA = "(?:jsonc?|ya?ml|arb|ftl|pot?|properties|strings|toml)";
 var PATTERNS = [
-  new RegExp(`(?:^|/)(?:locales?|i18n|langs?|translations|messages)/${TAG}/`),
-  new RegExp(`(?:^|/)(?:locales?|i18n|langs?|translations|messages)/${TAG}\\.`),
-  new RegExp(`(?:^|/)_locales/${TAG}/`),
-  /(?:^|\/)res\/values-([a-z]{2,3}(?:-r[A-Z]{2})?)\//,
-  new RegExp(`(?:^|/)${TAG}\\.lproj/`)
+  new RegExp(`((?:^|/)${DIR}/)${TAG}/`),
+  new RegExp(`((?:^|/)${DIR}/)${TAG}\\.`),
+  new RegExp(`((?:^|/)_locales/)${TAG}/`),
+  /((?:^|\/)res\/values-)(b\+[a-z]{2,3}(?:\+[A-Za-z0-9]+)*)(?:-[^/]+)?\//,
+  /((?:^|\/)res\/values-)([a-z]{2,3}(?:-r[A-Za-z]{2})?)(?:-[^/]+)?\//,
+  new RegExp(`((?:^|/))${TAG}\\.lproj/`),
+  // `config/locales/devise.fr.yml`, `l10n/app_fr.arb`.
+  new RegExp(`((?:^|/)${DIR}/(?:.*/)?[^/]+\\.)${TAG}\\.${DATA}$`),
+  new RegExp(`((?:^|/)[^/]+_)${TAG}\\.arb$`)
 ];
-var DATA_FILE = /\.(?:jsonc?|ya?ml|arb|ftl|pot?|properties|strings|toml)$/;
-var NOT_A_LOCALE = /* @__PURE__ */ new Set(["new", "run", "nav", "mac", "src"]);
+var WEAK_PATTERNS = [
+  new RegExp(`((?:^|/)${DIR}/(?:.*/)?[^/]+?[-_])${TAG}\\.(?:${DATA}|ts)$`),
+  new RegExp(`((?:^|/)[^/]+?_)${TAG}\\.properties$`)
+];
+var DATA_FILE = new RegExp(`\\.${DATA}$`);
+var NOT_A_LOCALE = /* @__PURE__ */ new Set(["new", "run", "nav", "mac", "src", "car", "min", "map"]);
+var NOT_A_TAG = /* @__PURE__ */ new Set(["to-do", "as-is", "my-id", "no-id"]);
+var isBundleFormat = (file) => DATA_FILE.test(file) || file.endsWith(".xml");
 function catalogPath(file) {
-  for (const re of PATTERNS) {
+  return match(PATTERNS, file);
+}
+function match(patterns, file) {
+  for (const re of patterns) {
     const m = re.exec(file);
     if (!m) continue;
-    const written = m[1];
-    const locale = written.replace(/-r([A-Z]{2})$/, "-$1").replace(/_/g, "-");
+    const written = m[2];
+    const at = m.index + m[1].length;
+    const locale = canonical(written);
+    if (locale === null) continue;
     const language = localeLanguage(locale);
     if (language.length === 3) {
-      if (NOT_A_LOCALE.has(language) || !namesLanguage(language)) continue;
-      if (!DATA_FILE.test(file) && !/(?:^|\/)_?locales?\/$/.test(file.slice(0, m.index + m[0].indexOf(written)))) continue;
+      if (NOT_A_LOCALE.has(language) || !named("language", language)) continue;
+      if (!DATA_FILE.test(file) && !/(?:^|\/)_?locales?\/$/.test(file.slice(0, at))) continue;
     }
-    const at = m.index + m[0].indexOf(written);
     return { locale, template: file.slice(0, at) + "*" + file.slice(at + written.length) };
   }
   return null;
+}
+function canonical(written) {
+  const parts2 = written.replace(/^b\+/, "").replace(/-r([A-Za-z]{2})$/, "-$1").split(/[-_+]/);
+  const language = parts2[0].toLowerCase();
+  if (parts2[0] !== language && !named("language", language)) return null;
+  if (NOT_A_TAG.has(parts2.join("-"))) return null;
+  const rest = [];
+  for (const part of parts2.slice(1)) {
+    if (/^[a-z]{2}$/.test(part) && !named("region", part.toUpperCase())) return null;
+    rest.push(part.length === 4 ? part[0].toUpperCase() + part.slice(1).toLowerCase() : part.toUpperCase());
+  }
+  return [language, ...rest].join("-");
+}
+function catalogIndex(files) {
+  const all = new Set(files);
+  const byTemplate = /* @__PURE__ */ new Map();
+  const paths = /* @__PURE__ */ new Map();
+  const weak = [];
+  const count2 = (at) => {
+    const known = byTemplate.get(at.template);
+    if (known) known.add(at.locale);
+    else byTemplate.set(at.template, /* @__PURE__ */ new Set([at.locale]));
+  };
+  for (const file of all) {
+    const at = catalogPath(file);
+    if (at) {
+      paths.set(file, at);
+      count2(at);
+      continue;
+    }
+    const maybe = match(WEAK_PATTERNS, file);
+    if (maybe) weak.push([file, maybe]);
+  }
+  const candidates = /* @__PURE__ */ new Map();
+  for (const [, at] of weak) candidates.set(at.template, (candidates.get(at.template) ?? /* @__PURE__ */ new Set()).add(at.locale));
+  for (const [file, at] of weak) {
+    if (candidates.get(at.template).size < 2 && !all.has(at.template.replace(/_\*\.properties$/, ".properties"))) continue;
+    paths.set(file, at);
+    count2(at);
+  }
+  const none = /* @__PURE__ */ new Set();
+  return {
+    of: (file) => paths.get(file) ?? null,
+    defaultOf(file) {
+      if (paths.has(file)) return null;
+      const android = /^(|.*\/)res\/values(-[^/]+)?\/([^/]+)$/.exec(file);
+      const template = android ? `${android[1]}res/values-*/${android[3]}` : file.endsWith(".properties") ? file.replace(/\.properties$/, "_*.properties") : /(?:^|\/)Base\.lproj\//.test(file) ? file.replace(/Base\.lproj\//, "*.lproj/") : null;
+      if (template === null) return null;
+      const locales = byTemplate.get(template);
+      return locales || android ? { template, locales: locales ?? none, variant: !!android?.[2] } : null;
+    },
+    shared: (template) => (byTemplate.get(template)?.size ?? 0) > 1,
+    locales: new Set([...paths.values()].map((p) => p.locale))
+  };
+}
+function isTargetDefault(locales, from, to) {
+  if (locales.size === 0) return true;
+  const has = (tag) => [...locales].some((l) => sameLocale(l, tag));
+  return !has(to) && from !== null && has(from);
 }
 function catalogKey(siteKey, locale) {
   const key = siteKey.slice(siteKey.indexOf("#") + 1);
   const root = /^\/([^/]+)(?=\/)/.exec(key);
   return root && root[1].replace(/_/g, "-").toLowerCase() === locale.toLowerCase() ? key.slice(root[0].length) : key;
 }
-var names;
-function namesLanguage(code) {
-  names ??= new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
-  return names.of(code) !== void 0;
+var names = {};
+function named(type, code) {
+  names[type] ??= new Intl.DisplayNames(["en"], { type, fallback: "none" });
+  return names[type].of(code) !== void 0;
 }
 function localeLanguage(tag) {
   return tag.split(/[-_]/)[0].toLowerCase();
@@ -38742,16 +38818,16 @@ function scanPaths(opts) {
       if (words.every((w) => IGNORED_SEGMENTS.has(w) || opts.identifiers.has(w))) continue;
       const probe2 = words.join(" ");
       if (probe2.replace(/\s/g, "").length < 5) continue;
-      const named = words.map(pathWordLanguage).find((l) => l === from);
+      const named2 = words.map(pathWordLanguage).find((l) => l === from);
       const guess = detect(probe2, { candidates: [from, localeLanguage(opts.to)] });
-      const language = named ?? (guess.detected === from && guess.confidence >= 0.6 ? guess.detected : null);
+      const language = named2 ?? (guess.detected === from && guess.confidence >= 0.6 ? guess.detected : null);
       if (!language) continue;
       seen.add(`${file}\0${segment}`);
       findings.push({
         path: file,
         segment,
         language,
-        confidence: named ? 0.85 : guess.confidence,
+        confidence: named2 ? 0.85 : guess.confidence,
         referrers: findReferrers(opts.repo, opts.files, file)
       });
     }
@@ -39493,7 +39569,7 @@ function classify2(raw, opts) {
   const c2 = raw.container;
   const siteKey = anchor(raw.file, raw.path);
   const fileLocale2 = opts.fileLocale?.(raw.file) ?? null;
-  const decided = decide(raw, opts, rules, fileLocale2);
+  const decided = ofAnotherLocale(raw.file, fileLocale2, opts, decide(raw, opts, rules));
   const lang = decided.skipDetection ? {
     detected: null,
     confidence: 0,
@@ -39560,7 +39636,27 @@ function classify2(raw, opts) {
     }
   };
 }
-function decide(raw, opts, rules, fileLocale2) {
+function ofAnotherLocale(file, fileLocale2, opts, decided) {
+  if (decided.verdict !== "translate") return decided;
+  let reason;
+  if (fileLocale2) {
+    if (isTargetLocale(fileLocale2, opts.from, opts.to, opts.locales ?? /* @__PURE__ */ new Set())) return decided;
+    reason = opts.from && sameLocale(fileLocale2, opts.from) ? "source-locale-bundle" : "other-locale-bundle";
+  } else {
+    const siblings = opts.defaultCatalog?.(file);
+    if (!siblings || isTargetDefault(siblings, opts.from, opts.to)) return decided;
+    reason = "source-locale-bundle";
+  }
+  return {
+    surface: decided.surface,
+    verdict: "do-not-translate",
+    reason,
+    confidence: "high",
+    rule: decided.rule,
+    skipDetection: true
+  };
+}
+function decide(raw, opts, rules) {
   const c2 = raw.container;
   const value = raw.value;
   const key = raw.path.split("/").pop() ?? "";
@@ -39622,19 +39718,6 @@ function decide(raw, opts, rules, fileLocale2) {
   }
   const ruled = matches2.find((m) => !m.emit.hard);
   if (ruled) {
-    if (fileLocale2 && !isTargetLocale(fileLocale2, opts.from, opts.to, opts.locales ?? /* @__PURE__ */ new Set()) && ruled.emit.verdict === "translate") {
-      return {
-        surface: ruled.emit.surface,
-        verdict: "do-not-translate",
-        // Three cases, three names. The source's own bundle is the text
-        // everything else is measured against; a third locale's is copy this
-        // run has no opinion about.
-        reason: opts.from && sameLocale(fileLocale2, opts.from) ? "source-locale-bundle" : "other-locale-bundle",
-        confidence: "high",
-        rule: ruled.rule.id,
-        skipDetection: true
-      };
-    }
     return {
       surface: ruled.emit.surface,
       verdict: ruled.emit.verdict,
@@ -39735,8 +39818,8 @@ function looksRendered(raw) {
 }
 function isCalendarSymbol(raw) {
   if (raw.value.length > 3) return false;
-  const match = /\/\[(\d+)\]$/.exec(raw.path);
-  if (!match) return false;
+  const match2 = /\/\[(\d+)\]$/.exec(raw.path);
+  if (!match2) return false;
   const binding = raw.container.enclosingSymbol ?? "";
   return CALENDAR_NAME.test(binding);
 }
@@ -41050,15 +41133,15 @@ function readPragmas(sites) {
 }
 function readSidecar(path, sites) {
   if (!existsSync15(path)) return [];
-  let parsed2;
+  let parsed3;
   try {
-    parsed2 = JSON.parse(readFileSync24(path, "utf8"));
+    parsed3 = JSON.parse(readFileSync24(path, "utf8"));
   } catch (err2) {
     throw new Error(`${path} is not readable JSON: ${err2.message}`);
   }
   const bySiteKey = new Map(sites.map((s) => [s.siteKey, s]));
   const out2 = [];
-  for (const entry2 of parsed2.families ?? []) {
+  for (const entry2 of parsed3.families ?? []) {
     const site3 = bySiteKey.get(entry2.siteKey);
     if (!site3) continue;
     const forms = [];
@@ -41084,14 +41167,14 @@ function readSidecar(path, sites) {
 }
 function danglingSidecarKeys(path, sites) {
   if (!existsSync15(path)) return [];
-  let parsed2;
+  let parsed3;
   try {
-    parsed2 = JSON.parse(readFileSync24(path, "utf8"));
+    parsed3 = JSON.parse(readFileSync24(path, "utf8"));
   } catch {
     return [];
   }
   const known = new Set(sites.map((s) => s.siteKey));
-  return (parsed2.families ?? []).map((f) => f.siteKey).filter((k) => !known.has(k));
+  return (parsed3.families ?? []).map((f) => f.siteKey).filter((k) => !known.has(k));
 }
 function parseFields(text) {
   const body2 = text.slice(text.search(PRAGMA)).replace(/^\s*/, "").replace(/^ultrai18n:plural\b/, "");
@@ -41764,12 +41847,21 @@ async function scan2(opts) {
   let collisions = 0;
   for (const result of results) collisions += disambiguatePaths(result.sites);
   const from = opts.from === "auto" || opts.from === void 0 ? inferSourceLanguage(results, to) : opts.from;
-  const locales = new Set(walked.files.map((f) => fileLocale(f.rel)).filter((l) => l !== null));
+  const catalogs = catalogIndex(walked.files.map((f) => f.rel));
+  const localeOf = (file) => localeIn(catalogs, file);
   const sites = [];
   const pairs = [];
   for (const result of results) {
     for (const raw of result.sites) {
-      const site3 = classify2(raw, { from, to, tokens, fileLocale, locales, degraded: result.degraded });
+      const site3 = classify2(raw, {
+        from,
+        to,
+        tokens,
+        fileLocale: localeOf,
+        locales: catalogs.locales,
+        defaultCatalog: (file) => catalogs.defaultOf(file)?.locales ?? null,
+        degraded: result.degraded
+      });
       sites.push(site3);
       pairs.push({ raw, site: site3 });
     }
@@ -41801,6 +41893,7 @@ async function scan2(opts) {
     from,
     dialects: project,
     inert,
+    localeOf,
     ...opts.pluralSidecar !== void 0 ? { sidecarPath: opts.pluralSidecar } : {}
   });
   const claimedSiteIds = new Set(plurals.flatMap((f) => f.sites));
@@ -41849,8 +41942,8 @@ async function scan2(opts) {
 function readProjectDialects(path) {
   if (!existsSync17(path)) return [];
   try {
-    const parsed2 = JSON.parse(readFileSync26(path, "utf8"));
-    return (parsed2.dialects ?? []).flatMap((d) => {
+    const parsed3 = JSON.parse(readFileSync26(path, "utf8"));
+    return (parsed3.dialects ?? []).flatMap((d) => {
       const compiled = compileDialect(d);
       return compiled ? [compiled] : [];
     });
@@ -41894,7 +41987,7 @@ function attachPlurals(sites, opts) {
     sites,
     targetLanguage: opts.to,
     sourceLanguage: opts.from,
-    fileLocale,
+    fileLocale: opts.localeOf,
     isBundle: isBundleFile,
     sidecarPath: sidecar,
     ...opts.dialects ? { dialects: opts.dialects } : {},
@@ -41947,8 +42040,8 @@ async function markupResult(base, file, read2, map, tokens, opts, extra) {
   const fromScripts = [];
   const unread = [];
   for (let n = 0; n < scripts.length; n++) {
-    const parsed2 = await readScript(file.rel, read2.text, map, scripts[n], n, tokens, opts);
-    if (parsed2) fromScripts.push(...parsed2);
+    const parsed3 = await readScript(file.rel, read2.text, map, scripts[n], n, tokens, opts);
+    if (parsed3) fromScripts.push(...parsed3);
     else unread.push({ start: map.byteOf(scripts[n].from), end: map.byteOf(scripts[n].to) });
   }
   const residual = unread.length ? sweepFile(file.rel, read2.text, map, [...complement(merge(unread), base.bytesTotal), ...sites.map((s) => s.span)], {
@@ -42037,14 +42130,14 @@ async function extractFile(file, tokens, opts) {
   const ext = file.ext;
   if (ext === ".strings" || ext === ".properties") {
     const format = ext === ".strings" ? "strings" : "properties";
-    const parsed2 = extractCatalog(file.rel, read2.text, map, format);
-    for (const key of parsed2.keys) tokens.identifiers.add(key);
-    const sites = parsed2.complete ? parsed2.sites : sweepFile(file.rel, read2.text, map, [], {
+    const parsed3 = extractCatalog(file.rel, read2.text, map, format);
+    for (const key of parsed3.keys) tokens.identifiers.add(key);
+    const sites = parsed3.complete ? parsed3.sites : sweepFile(file.rel, read2.text, map, [], {
       identifiers: tokens.identifiers,
       extractor: "none",
-      reason: `${format}: ${parsed2.problem}`
+      reason: `${format}: ${parsed3.problem}`
     });
-    if (!parsed2.complete && sites.length === 0) {
+    if (!parsed3.complete && sites.length === 0) {
       const end = map.lineColOf(read2.text.length);
       sites.push({
         file: file.rel,
@@ -42064,7 +42157,7 @@ async function extractFile(file, tokens, opts) {
         extractor: "none",
         tier: "sweep",
         container: { isKey: false },
-        whyUnclaimed: `${format}: ${parsed2.problem}`
+        whyUnclaimed: `${format}: ${parsed3.problem}`
       });
     }
     if (read2.byteAddressable && read2.bodyStart) for (const site3 of sites) {
@@ -42077,9 +42170,9 @@ async function extractFile(file, tokens, opts) {
       ...base,
       sites,
       extractor: format,
-      bytesClaimed: parsed2.claimedBytes,
-      complete: parsed2.complete,
-      ...parsed2.problem ? { reason: parsed2.problem } : {}
+      bytesClaimed: parsed3.claimedBytes,
+      complete: parsed3.complete,
+      ...parsed3.problem ? { reason: parsed3.problem } : {}
     };
   }
   if (ext === ".ts" && isQtTranslation(read2.text)) {
@@ -42287,6 +42380,10 @@ function merge2(into, from) {
 }
 function fileLocale(file) {
   return catalogPath(file)?.locale ?? null;
+}
+function localeIn(catalogs, file) {
+  const at = catalogs.of(file);
+  return at && (isBundleFormat(file) || catalogs.shared(at.template)) ? at.locale : null;
 }
 function inferSourceLanguage(results, to) {
   const weights = /* @__PURE__ */ new Map();
@@ -42550,7 +42647,7 @@ function formatPlurals(inv) {
   if (families.length === 0) {
     lines.push("  No plural families found.");
     lines.push("");
-    lines.push("  The engine reads five arrangements, listed by `plurals --shapes`. If this");
+    lines.push("  The engine reads five arrangements, listed by `dialects`. If this");
     lines.push("  repository pluralises some other way, declare a family in place with an");
     lines.push("  `ultrai18n:plural` comment rather than teaching the engine to guess.");
     lines.push("", "VERDICT  ok \u2014 no plural families in this repository");
@@ -42604,6 +42701,7 @@ function clip2(s, n = 64) {
 }
 
 // src/placeholders.ts
+var PERCENT_NAME = "%[A-Za-z_][\\w.-]+%(?!\\w|[%@$]|[-+#0]*(?:\\d|\\.\\d|\\.?\\*))";
 var NAMED = [
   // i18next: `{{name}}`, `{{- name}}` unescaped, `{{when, DD/MM}}` formatted.
   [/\{\{\s*-?\s*([\w$][\w.$-]*)\s*(?:,[^{}]*)?\}\}/g, (m) => `{{${m[1]}}}`],
@@ -42611,9 +42709,7 @@ var NAMED = [
   [/%\{\s*([\w.]+)\s*\}/g, (m) => `%{${m[1]}}`],
   [/%\(([\w.]+)\)[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%(${m[1]})${m[2]}`],
   [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`],
-  // Symfony: `%name%`, which is not a `%n` nor a `%d` followed by a word. The
-  // closing sign opens no token of its own: `%dx%d` is two of those.
-  [/%([A-Za-z_][\w.-]+)%(?![\w%@.$-])/g, (m) => `%${m[1]}%`]
+  [new RegExp(PERCENT_NAME, "g"), (m) => m[0]]
 ];
 var PRINTF = /%%|(?<!\d)%(\d+\$)?([-+#0']*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjtq])?(?:[sd@f]|[iuoxXFeEgGaAcCSp](?![a-z])))/g;
 function placeholdersOf(text) {
@@ -42725,7 +42821,10 @@ function tagProblems(source, translation, only) {
   }
   return out2;
 }
-var LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|%[A-Za-z_][\w.-]+%(?![\w%@.$-])|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g;
+var LOOSE = new RegExp(
+  String.raw`\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|` + PERCENT_NAME + String.raw`|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#`,
+  "g"
+);
 function tokensIn(text) {
   const out2 = /* @__PURE__ */ new Set();
   const icu = scanIcu(text);
@@ -42773,6 +42872,28 @@ function rulingFor(group, adjudications, byId, stale) {
   group.mirrors = group.mirrors.filter((id) => !excluded.has(id));
   return "resolved";
 }
+function planDigest(p, inv) {
+  const hash2 = new Map(inv.sites.map((s) => [s.id, s.contentHash]));
+  const texts = (ids) => ids.map((id) => [id, hash2.get(id) ?? null]);
+  return sha256(
+    JSON.stringify([
+      p.sourceLang,
+      p.targetLang,
+      inv.sourceLanguage,
+      inv.targetLanguage,
+      p.groups.map((g) => [
+        g.id,
+        g.status,
+        g.text,
+        g.memo?.text ?? null,
+        g.plural?.forms ?? null,
+        g.plural?.targetCategories ?? null,
+        texts(g.sites),
+        texts(g.mirrors)
+      ])
+    ])
+  ).slice(0, 16);
+}
 var TEST_FILE4 = /(\.|\/)(test|spec)\.[cm]?[jt]sx?$|(^|\/)(__tests__|e2e)\//;
 function plan(inv, opts = {}) {
   const mode = opts.mode ?? "swap";
@@ -42811,7 +42932,7 @@ function plan(inv, opts = {}) {
     const normalized = normalizeForGrouping(first.value);
     const role = roleOf(first);
     const group = {
-      id: "g_" + key.slice(0, 12),
+      id: groupId(inv, key),
       text: first.value,
       role,
       roleClass: classOf(role),
@@ -42852,13 +42973,15 @@ function plan(inv, opts = {}) {
   );
   for (const family of families) {
     const group = pluralGroup(family, inv.targetLanguage, inv.sourceLanguage, sourceForms, bySiteId);
-    if (group) groups.push(group);
+    if (!group) continue;
+    group.id = groupId(inv, JSON.stringify([family.id, group.plural]));
+    groups.push(group);
   }
   attachMirrors(groups, inv);
   const unlinked = findUnlinked(inv, groups);
   const pending = groups.filter((g) => g.status === "pending");
   const plural2 = groups.filter((g) => g.plural);
-  return {
+  const result = {
     schemaVersion: 1,
     sourceLang: inv.sourceLanguage ?? "unknown",
     targetLang: inv.targetLanguage,
@@ -42880,6 +43003,11 @@ function plan(inv, opts = {}) {
       pluralCompleting: plural2.filter((g) => g.plural.op === "complete").length
     }
   };
+  result.sourceDigest = planDigest(result, inv);
+  return result;
+}
+function groupId(inv, key) {
+  return "g_" + sha256(`${inv.sourceLanguage}\0${inv.targetLanguage}\0${key}`).slice(0, 12);
 }
 function alreadyTranslated(inv) {
   const out2 = /* @__PURE__ */ new Set();
@@ -42887,8 +43015,9 @@ function alreadyTranslated(inv) {
   if (!from || localeLanguage(from) === localeLanguage(inv.targetLanguage)) return out2;
   const source = /* @__PURE__ */ new Map();
   const target = [];
+  const catalogs = catalogIndex(inv.sites.map((s) => s.file));
   for (const site3 of inv.sites) {
-    const at = catalogPath(site3.file);
+    const at = catalogs.of(site3.file);
     if (!at) continue;
     const key = `${at.template}\0${catalogKey(site3.siteKey, at.locale)}`;
     if (sameLocale(at.locale, inv.targetLanguage)) target.push([site3, key]);
@@ -42919,10 +43048,10 @@ function pluralGroup(family, targetLang, sourceLang, sourceForms, bySiteId) {
   const exact = family.exact.map((e) => ({ selector: e.selector, value: whole(e.value) }));
   const seeded = sourceForms.has(formsKey(read2)) || sites.some((s) => sourceLang !== null && s.lang?.detected === localeLanguage(sourceLang));
   const op = family.locale !== null && sameLocale(family.locale, targetLang) && !seeded ? "complete" : "translate";
-  const canonical = forms.other ?? family.forms[0]?.value ?? "";
+  const canonical2 = forms.other ?? family.forms[0]?.value ?? "";
   const group = {
-    id: "g_" + family.id.slice(3, 15),
-    text: canonical,
+    id: "",
+    text: canonical2,
     role: "label",
     roleClass: "ui-short",
     status: "pending",
@@ -43108,7 +43237,10 @@ import {
   openSync,
   closeSync,
   fstatSync,
-  fchmodSync
+  fchmodSync,
+  existsSync as existsSync18,
+  copyFileSync,
+  constants
 } from "fs";
 import { join as join36, dirname as dirname10 } from "path";
 import { createHash as createHash5, randomBytes } from "crypto";
@@ -43226,7 +43358,13 @@ function apply(opts) {
     if (write && opts.backupDir) {
       const dest = join36(opts.backupDir, file);
       mkdirSync5(dirname10(dest), { recursive: true });
-      writeExactly(dest, before, mode);
+      const aside = keepEarlierBackup(dest, before);
+      try {
+        writeExactly(dest, before, mode);
+      } catch (err2) {
+        if (aside) unlinkSync(aside);
+        throw err2;
+      }
       backups.push(dest);
     }
     if (write) {
@@ -43257,6 +43395,18 @@ function apply(opts) {
     backups,
     ...opts.vcs ? { vcs: opts.vcs } : {}
   };
+}
+function keepEarlierBackup(dest, next) {
+  if (!existsSync18(dest) || readFileSync27(dest).equals(next)) return null;
+  for (let n = 1; ; n++) {
+    const aside = `${dest}.~${n}~`;
+    try {
+      copyFileSync(dest, aside, constants.COPYFILE_EXCL);
+      return aside;
+    } catch (err2) {
+      if (err2.code !== "EEXIST") throw err2;
+    }
+  }
 }
 var MODE_BITS = 4095;
 var TEMP_ATTEMPTS = 8;
@@ -43349,14 +43499,14 @@ function buildPatch(repo, site3, text, recover) {
     const hole = site3.holes.find((h) => "${" + h.expr + "}" === m);
     return hole ? `{${hole.index}}` : m;
   }) : ordinals;
-  const decoded = unescapeFor(
+  const decoded2 = unescapeFor(
     syntax,
     site3.prefix !== void 0 ? forCheck.slice((site3.prefix ?? "").length, forCheck.length - (site3.suffix ?? "").length).split("\n").map((l, i2) => i2 === 0 || !site3.linePrefix ? l : l.slice(site3.linePrefix.length)).join("\n") : forCheck,
     { quote: site3.quote }
   );
-  if (decoded !== text && (!asciiOnly || syntax === "strings" || syntax === "properties")) {
+  if (decoded2 !== text && (!asciiOnly || syntax === "strings" || syntax === "properties")) {
     throw new Error(
-      `escaping ${site3.file}:${site3.line} as ${syntax} did not round-trip: wrote ${JSON.stringify(escaped)}, read back ${JSON.stringify(decoded)}`
+      `escaping ${site3.file}:${site3.line} as ${syntax} did not round-trip: wrote ${JSON.stringify(escaped)}, read back ${JSON.stringify(decoded2)}`
     );
   }
   return {
@@ -43504,7 +43654,7 @@ function formatApply(r) {
 }
 
 // src/commands.ts
-import { existsSync as existsSync20, mkdirSync as mkdirSync6, readFileSync as readFileSync30, readdirSync as readdirSync4, rmSync as rmSync7, writeFileSync as writeFileSync8 } from "fs";
+import { existsSync as existsSync21, mkdirSync as mkdirSync6, readFileSync as readFileSync30, readdirSync as readdirSync4, rmSync as rmSync7, writeFileSync as writeFileSync8 } from "fs";
 import { join as join38 } from "path";
 
 // src/translate.ts
@@ -43675,7 +43825,7 @@ function validatePlural(forms, expected, sourcePlaceholders) {
 }
 
 // src/provider.ts
-import { existsSync as existsSync18, readFileSync as readFileSync28 } from "fs";
+import { existsSync as existsSync19, readFileSync as readFileSync28 } from "fs";
 import { join as join37 } from "path";
 var PROVIDERS = [
   {
@@ -43761,7 +43911,7 @@ function readEnv() {
   return out2;
 }
 function readConfig(path) {
-  if (!existsSync18(path)) return {};
+  if (!existsSync19(path)) return {};
   try {
     return JSON.parse(readFileSync28(path, "utf8")).translate ?? {};
   } catch (err2) {
@@ -43803,7 +43953,53 @@ function readAnswer(p, body2) {
 function keyRequired(endpoint) {
   return !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/)/.test(endpoint);
 }
-function formatProviders(resolved) {
+function redactor(provider, key) {
+  const preset = PROVIDERS_BY_ID.get(provider.provider)?.headers ?? {};
+  const secrets = new Set(key ? [key] : []);
+  const headers = {};
+  for (const [name2, value] of Object.entries(provider.headers)) {
+    if (preset[name2] === value) {
+      headers[name2] = value;
+      continue;
+    }
+    headers[name2] = HIDDEN;
+    for (const part of [value, ...String(value).split(/\s+/)]) secrets.add(String(part));
+  }
+  let endpoint = provider.endpoint;
+  const url = parsed2(endpoint);
+  if (url) {
+    const carried = [url.username, url.password, ...url.searchParams.values()].filter(Boolean);
+    for (const value of carried) for (const form of [value, encodeURIComponent(value), decoded(value)]) secrets.add(form);
+    if (carried.length) {
+      if (url.username) url.username = HIDDEN;
+      if (url.password) url.password = HIDDEN;
+      for (const name2 of [...url.searchParams.keys()]) url.searchParams.set(name2, HIDDEN);
+      endpoint = url.href;
+    }
+  }
+  const hidden = [...secrets].filter((s) => s.length > 3 && s.toLowerCase() !== "bearer" && s.toLowerCase() !== "basic").sort((a, b) => b.length - a.length);
+  return {
+    provider: { ...provider, endpoint, headers },
+    text: (message) => hidden.reduce((text, secret) => text.replaceAll(secret, HIDDEN), message)
+  };
+}
+var HIDDEN = "REDACTED";
+function parsed2(endpoint) {
+  try {
+    return new URL(endpoint);
+  } catch {
+    return null;
+  }
+}
+function decoded(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+function formatProviders(provider) {
+  const resolved = redactor(provider).provider;
   const lines = [`ultrai18n translate \u2014 provider ${resolved.provider}`, ""];
   for (const [key, value] of [
     ["endpoint", resolved.endpoint],
@@ -43873,13 +44069,13 @@ function sliceGlossary(glossary, items) {
   return out2.sort((a, b) => a.src < b.src ? -1 : 1);
 }
 function digestOf(batch) {
-  const canonical = JSON.stringify({
+  const canonical2 = JSON.stringify({
     sourceLang: batch.sourceLang,
     targetLang: batch.targetLang,
     items: batch.items,
     glossary: batch.glossary
   });
-  return createHash6("sha256").update(canonical).digest("hex").slice(0, 16);
+  return createHash6("sha256").update(canonical2).digest("hex").slice(0, 16);
 }
 function foldResults(results, opts) {
   const byId = new Map(opts.groups.map((g) => [g.id, g]));
@@ -43982,8 +44178,8 @@ function runCliBackend(batch, opts) {
     } else if (r.status !== 0) {
       lastError = `exit ${r.status}: ${(r.stderr?.toString() ?? "").slice(0, 200)}`;
     } else {
-      const parsed2 = parseResult(r.stdout?.toString() ?? "", batch.batchId);
-      if (parsed2) return parsed2;
+      const parsed3 = parseResult(r.stdout?.toString() ?? "", batch.batchId);
+      if (parsed3) return parsed3;
       lastError = "stdout was not the expected JSON";
     }
     if (attempt < retries) {
@@ -43997,9 +44193,9 @@ function parseResult(stdout, batchId) {
   const fence = /^```(?:json)?\s*\n([\s\S]*?)\n```$/.exec(body2);
   if (fence) body2 = fence[1].trim();
   try {
-    const parsed2 = JSON.parse(body2);
-    if (Array.isArray(parsed2)) return { batchId, items: parsed2 };
-    const obj = parsed2;
+    const parsed3 = JSON.parse(body2);
+    if (Array.isArray(parsed3)) return { batchId, items: parsed3 };
+    const obj = parsed3;
     if (Array.isArray(obj.items)) return { ...obj, batchId: obj.batchId ?? batchId };
     return null;
   } catch {
@@ -44028,9 +44224,11 @@ async function runApiBackend(batch, opts) {
       );
     }
     const text = readAnswer(opts.provider, await response.json());
-    const parsed2 = parseResult(text, batch.batchId);
-    if (!parsed2) throw new Error(`batch ${batch.batchId}: the response was not the expected JSON`);
-    return parsed2;
+    const parsed3 = parseResult(text, batch.batchId);
+    if (!parsed3) throw new Error(`batch ${batch.batchId}: the response was not the expected JSON`);
+    return parsed3;
+  } catch (err2) {
+    throw new Error(redactor(opts.provider, key).text(err2.message));
   } finally {
     clearTimeout(timer);
   }
@@ -44147,7 +44345,7 @@ function guardWorkingTree(repo, opts) {
 }
 
 // src/adjudicate.ts
-import { existsSync as existsSync19, readFileSync as readFileSync29 } from "fs";
+import { existsSync as existsSync20, readFileSync as readFileSync29 } from "fs";
 function parseRulings(raw, ctx) {
   const problems = [];
   const accepted = [];
@@ -44159,24 +44357,24 @@ function parseRulings(raw, ctx) {
   const bySiteId = new Map(ctx.inventory.sites.map((s) => [s.id, s]));
   const hazards = new Map(ctx.plan.hazards.map((g) => [g.id, g]));
   for (const entry2 of list) {
-    const groupId = String(entry2.groupId ?? "");
-    const group = hazards.get(groupId);
+    const groupId2 = String(entry2.groupId ?? "");
+    const group = hazards.get(groupId2);
     if (!group) {
-      problems.push(`${groupId || "(no groupId)"}: not an open hazard in this plan`);
+      problems.push(`${groupId2 || "(no groupId)"}: not an open hazard in this plan`);
       continue;
     }
     if (entry2.unseparable === true) {
       const justification = String(entry2.justification ?? "").trim();
       if (!justification) {
-        problems.push(`${groupId}: unseparable needs a justification \u2014 it is a claim about the code`);
+        problems.push(`${groupId2}: unseparable needs a justification \u2014 it is a claim about the code`);
         continue;
       }
-      blocked.push({ groupId, justification });
+      blocked.push({ groupId: groupId2, justification });
       continue;
     }
     const sites = Array.isArray(entry2.sites) ? entry2.sites : null;
     if (!sites) {
-      problems.push(`${groupId}: no sites array`);
+      problems.push(`${groupId2}: no sites array`);
       continue;
     }
     const expected = /* @__PURE__ */ new Set([...group.sites, ...group.mirrors]);
@@ -44184,7 +44382,7 @@ function parseRulings(raw, ctx) {
     const missing = [...expected].filter((id) => !ruled.has(id));
     if (missing.length) {
       problems.push(
-        `${groupId}: ${expected.size} site(s) and ${ruled.size} ruling(s) \u2014 ${missing.length} unruled. Both roles are legitimate and one of them has to be named.`
+        `${groupId2}: ${expected.size} site(s) and ${ruled.size} ruling(s) \u2014 ${missing.length} unruled. Both roles are legitimate and one of them has to be named.`
       );
       continue;
     }
@@ -44194,31 +44392,31 @@ function parseRulings(raw, ctx) {
       const siteId2 = String(s.siteId ?? "");
       const site3 = bySiteId.get(siteId2);
       if (!site3) {
-        problems.push(`${groupId}: siteId ${siteId2} is not in the inventory`);
+        problems.push(`${groupId2}: siteId ${siteId2} is not in the inventory`);
         bad = true;
         continue;
       }
       if (!expected.has(siteId2)) {
-        problems.push(`${groupId}: siteId ${siteId2} does not belong to this group`);
+        problems.push(`${groupId2}: siteId ${siteId2} does not belong to this group`);
         bad = true;
         continue;
       }
       const verdict = String(s.verdict ?? "");
       if (verdict !== "translate" && verdict !== "exclude") {
-        problems.push(`${groupId}/${siteId2}: verdict ${JSON.stringify(verdict)} is not translate or exclude`);
+        problems.push(`${groupId2}/${siteId2}: verdict ${JSON.stringify(verdict)} is not translate or exclude`);
         bad = true;
         continue;
       }
       const justification = String(s.justification ?? "").trim();
       if (!justification) {
-        problems.push(`${groupId}/${siteId2}: no justification \u2014 an exception without a reason is a place to hide`);
+        problems.push(`${groupId2}/${siteId2}: no justification \u2014 an exception without a reason is a place to hide`);
         bad = true;
         continue;
       }
       const reason = String(s.reason ?? "");
       if (verdict === "exclude" && !ctx.validReasons.has(reason)) {
         problems.push(
-          `${groupId}/${siteId2}: reason ${JSON.stringify(reason)} is outside the closed vocabulary \u2014 the justification is where prose belongs`
+          `${groupId2}/${siteId2}: reason ${JSON.stringify(reason)} is outside the closed vocabulary \u2014 the justification is where prose belongs`
         );
         bad = true;
         continue;
@@ -44226,7 +44424,7 @@ function parseRulings(raw, ctx) {
       batch.push({
         siteKey: site3.siteKey,
         siteId: siteId2,
-        groupId,
+        groupId: groupId2,
         verdict,
         reason,
         justification,
@@ -44268,11 +44466,16 @@ function mergeExceptions(existing, accepted) {
     unchanged: unchanged2
   };
 }
+function mergeAdjudications(existing, accepted) {
+  const byKey2 = new Map((existing?.entries ?? []).map((e) => [e.siteKey, e]));
+  for (const a of accepted) byKey2.set(a.siteKey, a);
+  return { schemaVersion: 1, entries: [...byKey2.values()].sort((a, b) => a.siteKey < b.siteKey ? -1 : 1) };
+}
 function readAdjudications(path) {
-  if (!existsSync19(path)) return /* @__PURE__ */ new Map();
+  if (!existsSync20(path)) return /* @__PURE__ */ new Map();
   try {
-    const parsed2 = JSON.parse(readFileSync29(path, "utf8"));
-    return new Map((parsed2.entries ?? []).map((e) => [e.siteKey, e]));
+    const parsed3 = JSON.parse(readFileSync29(path, "utf8"));
+    return new Map((parsed3.entries ?? []).map((e) => [e.siteKey, e]));
   } catch {
     return /* @__PURE__ */ new Map();
   }
@@ -44345,7 +44548,7 @@ function runDir(out2) {
   };
 }
 function readJson2(path, what) {
-  if (!existsSync20(path)) {
+  if (!existsSync21(path)) {
     throw new Error(`${what} not found at ${path} \u2014 run the step that produces it first`);
   }
   return JSON.parse(readFileSync30(path, "utf8"));
@@ -44356,21 +44559,29 @@ function writeJson(path, value) {
 }
 var GEN_OPEN = "<!-- ul:gen key=proposals -->";
 var GEN_CLOSE = "<!-- /ul:gen key=proposals -->";
+function cellsOf(line2) {
+  return line2.split(/(?<!\\)\|/).map((c2) => c2.trim().replace(/\\\|/g, "|"));
+}
+function termOf(line2) {
+  const [, source, target, pin] = cellsOf(line2);
+  if (!source || !target || pin === void 0 || source === "source" || /^:?-+:?$/.test(source)) return null;
+  return { source, target, pin };
+}
 function readGlossary(path) {
   const out2 = /* @__PURE__ */ new Map();
-  if (!existsSync20(path)) return out2;
+  if (!existsSync21(path)) return out2;
   const text = readFileSync30(path, "utf8");
   for (const line2 of text.split("\n")) {
-    const cells = line2.split("|").map((c2) => c2.trim());
-    if (cells.length < 4) continue;
-    const [, src, tgt, pin] = cells;
-    if (!src || !tgt || src === "source" || /^-+$/.test(src)) continue;
-    out2.set(src, { text: tgt, pin: /^(yes|y|true|x)$/i.test(pin ?? "") });
+    const term = termOf(line2);
+    if (term) out2.set(term.source, { text: term.target, pin: /^(yes|y|true|x)$/i.test(term.pin) });
   }
   return out2;
 }
 function writeGlossary(path, existing, proposals) {
-  const rows = proposals.slice(0, 20).map((g) => `| ${g.text.replace(/\|/g, "\\|")} |  |  | ${g.role} |`).join("\n");
+  const region = existing === null ? null : generatedRegion(existing);
+  const filled = region ? existing.slice(region.start, region.end).split("\n").filter((line2) => termOf(line2)) : [];
+  const kept = new Set(filled.map((line2) => termOf(line2).source));
+  const rows = proposals.filter((g) => !kept.has(g.text) && !g.text.includes("\n")).slice(0, 20).map((g) => `| ${g.text.replace(/\|/g, "\\|")} |  |  | ${g.role} |`);
   const generated = [
     GEN_OPEN,
     "",
@@ -44378,15 +44589,15 @@ function writeGlossary(path, existing, proposals) {
     "",
     "| source | target | pin | role |",
     "|---|---|---|---|",
-    rows,
+    [...filled, ...rows].join("\n"),
     "",
     GEN_CLOSE
   ].join("\n");
-  if (existing && existing.includes(GEN_OPEN) && existing.includes(GEN_CLOSE)) {
-    const before = existing.slice(0, existing.indexOf(GEN_OPEN));
-    const after = existing.slice(existing.indexOf(GEN_CLOSE) + GEN_CLOSE.length);
-    return before + generated + after;
-  }
+  if (existing && region) return existing.slice(0, region.start) + generated + existing.slice(region.end);
+  if (existing?.trim()) return `${existing.trimEnd()}
+
+${generated}
+`;
   return [
     "# Glossary",
     "",
@@ -44403,6 +44614,13 @@ function writeGlossary(path, existing, proposals) {
     generated,
     ""
   ].join("\n");
+}
+function generatedRegion(text) {
+  for (let close = text.indexOf(GEN_CLOSE); close !== -1; close = text.indexOf(GEN_CLOSE, close + 1)) {
+    const start2 = text.lastIndexOf(GEN_OPEN, close);
+    if (start2 !== -1) return { start: start2, end: close + GEN_CLOSE.length };
+  }
+  return null;
 }
 function cmdPlan(out2, mode) {
   const dirs = runDir(out2);
@@ -44431,12 +44649,21 @@ function cmdPlan(out2, mode) {
   }
   mkdirSync6(join38(out2, "agents"), { recursive: true });
   writeFileSync8(join38(out2, "agents", "translator.md"), TRANSLATOR_CONTRACT);
-  const existing = existsSync20(dirs.glossary) ? readFileSync30(dirs.glossary, "utf8") : null;
+  const existing = existsSync21(dirs.glossary) ? readFileSync30(dirs.glossary, "utf8") : null;
   writeFileSync8(dirs.glossary, writeGlossary(dirs.glossary, existing, p.groups.filter((g) => g.status === "pending")));
   return { plan: p, batches };
 }
 function projectName(repo) {
   return repo.split("/").filter(Boolean).pop() ?? "project";
+}
+function readRun(dirs) {
+  const inventory = readJson2(dirs.inventory, "inventory.json");
+  const plan2 = readJson2(dirs.plan, "PLAN.json");
+  const digest2 = planDigest(plan2, inventory);
+  if (plan2.sourceDigest !== void 0 && plan2.sourceDigest !== digest2) {
+    throw new Error("the text or the languages changed in a scan made after this plan: run `plan` again");
+  }
+  return { inventory, plan: plan2, digest: digest2 };
 }
 async function cmdTranslateApi(opts) {
   const provider = opts.resolved ?? resolveProvider(opts.repo, opts.provider ?? {}, opts.configPath);
@@ -44466,7 +44693,7 @@ async function cmdTranslateApi(opts) {
     writeJson(join38(opts.out, "FAILED.json"), { failed: failed2 });
     throw new Error(`${failed2.length} of ${batches.length} batches failed \u2014 see FAILED.json; re-run to retry only those`);
   }
-  return { backend: "api", batches: batches.length, wrote, provider };
+  return { backend: "api", batches: batches.length, wrote, provider: redactor(provider).provider };
 }
 function cmdTranslate(opts) {
   const dirs = runDir(opts.out);
@@ -44510,22 +44737,21 @@ function cmdTranslate(opts) {
   };
 }
 function readBatches(dir) {
-  if (!existsSync20(dir)) return [];
+  if (!existsSync21(dir)) return [];
   return readdirSync4(dir).filter((f) => f.endsWith(".batch.json")).sort().map((f) => JSON.parse(readFileSync30(join38(dir, f), "utf8")));
 }
 function readResults(dir) {
-  if (!existsSync20(dir)) return [];
+  if (!existsSync21(dir)) return [];
   return readdirSync4(dir).filter((f) => f.endsWith(".json")).sort().map((f) => {
     const raw = readFileSync30(join38(dir, f), "utf8");
-    const parsed2 = parseResult(raw, f.replace(/\..*$/, ""));
-    if (!parsed2) throw new Error(`${join38(dir, f)} is not a valid batch result`);
-    return parsed2;
+    const parsed3 = parseResult(raw, f.replace(/\..*$/, ""));
+    if (!parsed3) throw new Error(`${join38(dir, f)} is not a valid batch result`);
+    return parsed3;
   });
 }
 function cmdTranslateApply(out2) {
   const dirs = runDir(out2);
-  const inventory = readJson2(dirs.inventory, "inventory.json");
-  const p = readJson2(dirs.plan, "PLAN.json");
+  const { inventory, plan: p, digest: digest2 } = readRun(dirs);
   const batches = readBatches(dirs.batches);
   const results = readResults(dirs.results);
   const glossary = readGlossary(dirs.glossary);
@@ -44556,17 +44782,29 @@ function cmdTranslateApply(out2) {
   }
   for (const group of p.groups) {
     if (group.status !== "memo" || !group.memo) continue;
+    const violations = validate(group, group.memo.text).filter((v) => v.validator === "V1" || v.validator === "V2");
+    if (rejects(violations)) {
+      report.rejected.push({ groupId: group.id, text: group.memo.text, violations });
+      continue;
+    }
     for (const id of [...group.sites, ...group.mirrors]) {
       translations.push({ id, text: group.memo.text });
     }
   }
-  writeJson(dirs.translations, { schemaVersion: 1, translations, insertions, report });
-  if (structural.length) writeJson(join38(out2, "PLURALS.todo.json"), { schemaVersion: 1, families: structural });
+  writeJson(dirs.translations, { schemaVersion: 1, planDigest: digest2, translations, insertions, report });
+  const pluralTodo = join38(out2, "PLURALS.todo.json");
+  if (structural.length || existsSync21(pluralTodo)) writeJson(pluralTodo, { schemaVersion: 1, families: structural });
   return {
     accepted: report.accepted.length,
     rejected: report.rejected.length,
     refused: report.refused.length,
     missing: report.missing.length,
+    unknown: report.unknown.length,
+    problems: report.rejected.map((r) => {
+      const group = byGroup.get(r.groupId);
+      const what = group?.status === "memo" ? "glossary: " : "";
+      return `${r.groupId}  ${what}${JSON.stringify(group?.text ?? "")} \u2192 ${JSON.stringify(r.text)}: ${r.violations.filter((v) => v.severity === "reject").map((v) => v.message).join("; ")}`;
+    }),
     translations,
     insertions,
     structural: structural.length
@@ -44574,6 +44812,7 @@ function cmdTranslateApply(out2) {
 }
 function writeFamily(family, forms, bySiteId) {
   const target = family.targetRequired ?? family.sourceCategories;
+  const sourceForms = Object.fromEntries(family.forms.map((f) => [f.category, f.value]));
   if (family.writeMode === "code-edit") {
     return {
       translations: [],
@@ -44586,6 +44825,7 @@ function writeFamily(family, forms, bySiteId) {
         why: family.blocked ?? "this family cannot be written by byte offset",
         count: family.count,
         forms,
+        sourceForms,
         targetCategories: [...target]
       }
     };
@@ -44606,6 +44846,7 @@ function writeFamily(family, forms, bySiteId) {
         why: family.blocked ?? "this family could not be rebuilt from its parts by the engine",
         count: family.count,
         forms,
+        sourceForms,
         targetCategories: [...target]
       }
     } : { translations: [{ id: site3.id, text: rebuilt }], insertions: [] };
@@ -44676,9 +44917,13 @@ function rebuildFluent(value, family, forms, target) {
 function cmdApply(repo, out2, flags2) {
   const { write, recover } = flags2;
   const dirs = runDir(out2);
-  const inventory = readJson2(dirs.inventory, "inventory.json");
-  const p = readJson2(dirs.plan, "PLAN.json");
-  const { translations, insertions = [] } = readJson2(dirs.translations, "TRANSLATIONS.json");
+  const { inventory, plan: p, digest: digest2 } = readRun(dirs);
+  const { translations, insertions = [], planDigest: foldedFor } = readJson2(dirs.translations, "TRANSLATIONS.json");
+  if (foldedFor !== digest2) {
+    throw new Error(
+      "the accepted translations answer another plan than the current one, and writing them would put old text over what the files say now: run `translate --apply` again"
+    );
+  }
   const groups = p.groups.filter((g) => g.status === "pending" || g.status === "memo").map((g) => [...g.sites, ...g.mirrors]);
   let vcs;
   if (write) {
@@ -44706,16 +44951,16 @@ function cmdApply(repo, out2, flags2) {
     const at = sites.get(g.sites[0]);
     return { groupId: g.id, at: at ? `${at.file}:${at.line}` : g.sites[0], text: g.text };
   });
-  writeJson(dirs.applyReport, report);
+  if (write && (report.files.written > 0 || !existsSync21(dirs.applyReport))) writeJson(dirs.applyReport, report);
   return report;
 }
 
 // src/check.ts
-import { existsSync as existsSync22, readFileSync as readFileSync32 } from "fs";
+import { existsSync as existsSync23, readFileSync as readFileSync32 } from "fs";
 import { join as join40 } from "path";
 
 // src/interpolation.ts
-import { existsSync as existsSync21, readFileSync as readFileSync31 } from "fs";
+import { existsSync as existsSync22, readFileSync as readFileSync31 } from "fs";
 import { join as join39 } from "path";
 var NOT_SINGLE = /* @__PURE__ */ new Map([
   ["i18next", "{{name}}"],
@@ -44783,7 +45028,7 @@ function shapeOf(site3) {
 }
 var last = (expr) => /([\w$]+)\W*$/.exec(expr)?.[1] ?? expr;
 function configures(path) {
-  return existsSync21(path) && CONFIGURED.test(readFileSync31(path, "utf8"));
+  return existsSync22(path) && CONFIGURED.test(readFileSync31(path, "utf8"));
 }
 
 // src/plural/verify.ts
@@ -44819,8 +45064,17 @@ function verifyPluralReturns(opts) {
     if (family) {
       const present = new Set(family.forms.map((f) => f.category));
       const absent = target.filter((c2) => !present.has(c2));
-      if (absent.length === 0 && family.missing.length === 0) {
+      const untouched = family.forms.find((f) => todo.sourceForms?.[f.category] === f.value && todo.forms[f.category] !== void 0 && todo.forms[f.category] !== f.value);
+      if (absent.length === 0 && family.missing.length === 0 && !untouched) {
         claims.push({ familyId: familyId2, file: todo.file, ok: true, note });
+      } else if (absent.length === 0 && family.missing.length === 0) {
+        claims.push({
+          familyId: familyId2,
+          file: todo.file,
+          ok: false,
+          note,
+          detail: `its ${untouched.category} form still reads ${JSON.stringify(untouched.value)}, the source text. Where a comment declares the forms, it has to say what the code says now.`
+        });
       } else {
         claims.push({
           familyId: familyId2,
@@ -45217,7 +45471,7 @@ function gateCoherence(inv, repo) {
     });
   }
   const structuralPath = join40(repo, ".ultrai18n", "STRUCTURAL.json");
-  if (existsSync22(structuralPath)) {
+  if (existsSync23(structuralPath)) {
     try {
       const returns = readStructuralReturns(JSON.parse(readFileSync32(structuralPath, "utf8")));
       for (const claim of unverifiedStructural(returns, inv)) {
@@ -45259,11 +45513,11 @@ function gateCoherence(inv, repo) {
   if (from && from !== localeLanguage(inv.targetLanguage)) {
     for (const rel2 of ["CONTRIBUTING.md", "README.md", "docs/CONTRIBUTING.md"]) {
       const abs = join40(repo, rel2);
-      if (!existsSync22(abs)) continue;
+      if (!existsSync23(abs)) continue;
       const text = readFileSync32(abs, "utf8");
       const policy = /\b(commit messages|comments|documentation|everything in this repository|tout(?:e)? (?:le|la)? ?(?:dépôt|projet)|les commentaires|les messages de commit)\b[^.\n]{0,80}\b(français|french|anglais|english|español|spanish|deutsch|german)\b/i;
       const m = policy.exec(text);
-      if (m && namesLanguage2(m[0], from)) {
+      if (m && namesLanguage(m[0], from)) {
         findings.push({
           file: rel2,
           line: text.slice(0, m.index).split("\n").length,
@@ -45275,7 +45529,7 @@ function gateCoherence(inv, repo) {
   }
   return { id: "G6", name: "coherence", ok: findings.length === 0, count: findings.length, findings };
 }
-function namesLanguage2(text, lang) {
+function namesLanguage(text, lang) {
   const names2 = {
     fr: /français|french/i,
     en: /anglais|english/i,
@@ -45294,7 +45548,7 @@ function clip3(s, n = 56) {
   return flat.length > n ? flat.slice(0, n - 1) + "\u2026" : flat;
 }
 function readExceptions(path) {
-  if (!existsSync22(path)) return { entries: [] };
+  if (!existsSync23(path)) return { entries: [] };
   return JSON.parse(readFileSync32(path, "utf8"));
 }
 function formatCheck(r) {
@@ -45325,7 +45579,7 @@ function formatCheck(r) {
 }
 
 // src/verify.ts
-import { existsSync as existsSync23, readFileSync as readFileSync33 } from "fs";
+import { existsSync as existsSync24, readFileSync as readFileSync33 } from "fs";
 import { join as join41, resolve as resolve13 } from "path";
 
 // src/live.ts
@@ -45390,7 +45644,9 @@ function buildVerify(opts) {
     const digest2 = readLive(repo, site3);
     if (digest2 === null) throw new Error(`${site3.id}: selected site could not be read from the repository`);
     pairs.push({
-      claimId: group.id,
+      // Bound to the bytes under review: a verdict kept from before a correction
+      // must not count for the text that replaced what it judged.
+      claimId: `${group.id}-${digest2.slice(0, 6)}`,
       siteId: site3.id,
       claim: `${JSON.stringify(group.text)} \u2192 ${JSON.stringify(currentValue(repo, site3) ?? "?")} (${group.role}${group.holes.length ? `, holes ${group.holes.join(",")}` : ""}) is correct, complete and idiomatic, preserves every placeholder, and fits its host site`,
       src: group.text,
@@ -45426,7 +45682,7 @@ function censusReason(group) {
 }
 function readLive(repo, site3) {
   const abs = join41(repo, site3.file);
-  if (!existsSync23(abs)) return null;
+  if (!existsSync24(abs)) return null;
   const buf = readFileSync33(abs);
   const slice = buf.subarray(site3.span.start, site3.span.end).toString("utf8");
   if (slice !== site3.raw) return null;
@@ -45434,7 +45690,7 @@ function readLive(repo, site3) {
 }
 function currentValue(repo, site3) {
   const abs = join41(repo, site3.file);
-  if (!existsSync23(abs)) return null;
+  if (!existsSync24(abs)) return null;
   const buf = readFileSync33(abs);
   return buf.subarray(site3.valueSpan.start, site3.valueSpan.end).toString("utf8");
 }
@@ -45513,9 +45769,9 @@ function checkSemantic(opts) {
         plan: opts.plan,
         ...opts.todo.selection
       });
-      const handedOut = new Map(opts.todo.pairs.map((pair) => [pair.claimId, pair]));
+      const handedOut = new Map(opts.todo.pairs.map((pair) => [pair.siteId ?? pair.claimId, pair]));
       if (required.pairs.length !== handedOut.size || required.pairs.some((pair) => {
-        const old = handedOut.get(pair.claimId);
+        const old = handedOut.get(pair.siteId);
         return !old || pair.siteId !== old.siteId || pair.src !== old.src || pair.digest !== old.digest;
       })) {
         findings.push("the worklist no longer matches the source plan and current repository; regenerate verify");
@@ -45623,11 +45879,11 @@ function formatVerifyTodo(todo) {
 }
 
 // src/orchestrate.ts
-import { existsSync as existsSync25, mkdirSync as mkdirSync8, readFileSync as readFileSync34, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
+import { existsSync as existsSync26, mkdirSync as mkdirSync8, readFileSync as readFileSync34, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
 import { join as join43 } from "path";
 
 // src/dialects.ts
-import { existsSync as existsSync24, mkdirSync as mkdirSync7, writeFileSync as writeFileSync9 } from "fs";
+import { existsSync as existsSync25, mkdirSync as mkdirSync7, writeFileSync as writeFileSync9 } from "fs";
 import { join as join42 } from "path";
 var SAMPLE = 40;
 function viewDialects(repo, inventory, dialectsPath) {
@@ -45674,7 +45930,7 @@ function explainFile(repo, inventory, file, dialectsPath) {
 }
 function runCheck(repo, inventory, dialectsPath) {
   const path = dialectsPath ?? join42(repo, ".ultrai18n", "dialects.json");
-  if (!existsSync24(path)) return [];
+  if (!existsSync25(path)) return [];
   const project = readProjectDialects(path);
   if (project.length === 0) {
     return [{ dialect: "(file)", problem: `${path} declares no readable dialect \u2014 a row with a bad regex is dropped here and reported nowhere else` }];
@@ -46080,6 +46336,8 @@ expression.
   the repository, the framework's plural helper. Do not hand-roll \`n > 1\`.
 - The number of forms is not the number the source had. English has two and
   Russian has four; a target with one form is complete with one.
+- When a comment (\`ultrai18n:plural\`) declares the forms, put the new ones in it
+  if the code still needs it, and remove it otherwise.
 - Where the old code built a word out of a conditional suffix, the whole phrase
   becomes one message per form. A suffix cannot express agreement in a language
   that inflects more than the noun.
@@ -46243,15 +46501,15 @@ ${rows}
 }
 function readObject(path) {
   try {
-    const parsed2 = JSON.parse(readFileSync34(path, "utf8"));
-    return typeof parsed2 === "object" && parsed2 !== null && !Array.isArray(parsed2) ? parsed2 : null;
+    const parsed3 = JSON.parse(readFileSync34(path, "utf8"));
+    return typeof parsed3 === "object" && parsed3 !== null && !Array.isArray(parsed3) ? parsed3 : null;
   } catch {
     return null;
   }
 }
 function exists(path) {
   try {
-    return existsSync25(path);
+    return existsSync26(path);
   } catch {
     return false;
   }
@@ -46261,7 +46519,7 @@ function countOf(value) {
 }
 
 // src/sync.ts
-import { existsSync as existsSync26, readFileSync as readFileSync35 } from "fs";
+import { existsSync as existsSync27, readFileSync as readFileSync35 } from "fs";
 function sync(opts) {
   const state = readState(opts.statePath);
   const baselineOnly = state === null;
@@ -46455,13 +46713,17 @@ function readCatalogs(opts) {
   const byLocale = /* @__PURE__ */ new Map();
   const unnamed = /* @__PURE__ */ new Map();
   const wanted = opts.catalog ? compileGlobs([opts.catalog]) : null;
+  const index2 = catalogIndex([
+    ...opts.inventory.sites.map((s) => s.file),
+    ...opts.inventory.census.map((c2) => c2.file)
+  ]);
   for (const site3 of opts.inventory.sites) {
     if (site3.kind === "key") continue;
     if (wanted && !wanted(site3.file)) continue;
-    const at = catalogPath(site3.file);
-    const android = at ? null : /^(|.*\/)res\/values\/(.+)$/.exec(site3.file);
-    if (!at && !android) continue;
-    const template = at ? at.template : `${android[1]}res/values-*/${android[2]}`;
+    const at = index2.of(site3.file);
+    const byDefault = at ? null : index2.defaultOf(site3.file);
+    if (!at && (!byDefault || byDefault.variant)) continue;
+    const template = at ? at.template : byDefault.template;
     let locale = unnamed;
     if (at) {
       if (!byLocale.has(at.locale)) byLocale.set(at.locale, /* @__PURE__ */ new Map());
@@ -46473,7 +46735,7 @@ function readCatalogs(opts) {
   const templates = /* @__PURE__ */ new Set([...unnamed.keys(), ...[...byLocale.values()].flatMap((m) => [...m.keys()])]);
   for (const { file } of opts.inventory.census) {
     if (wanted && !wanted(file)) continue;
-    const at = catalogPath(file);
+    const at = index2.of(file);
     if (!at || !templates.has(at.template)) continue;
     const catalogs = byLocale.get(at.locale) ?? /* @__PURE__ */ new Map();
     byLocale.set(at.locale, catalogs);
@@ -46485,16 +46747,16 @@ function pickSource(opts, byLocale, hasUnnamed) {
   const candidates = opts.sourceLocale ? [opts.sourceLocale] : [opts.inventory.sourceLanguage, opts.inventory.targetLanguage].filter((l) => !!l);
   for (const wanted of candidates) {
     const found = [...byLocale.keys()].sort();
-    const match = found.find((l) => l.toLowerCase() === wanted.replace(/_/g, "-").toLowerCase()) ?? found.find((l) => sameLocale(l, wanted));
-    if (match) return match;
+    const match2 = found.find((l) => l.toLowerCase() === wanted.replace(/_/g, "-").toLowerCase()) ?? found.find((l) => sameLocale(l, wanted));
+    if (match2) return match2;
     if (hasUnnamed) return wanted;
   }
   return candidates[0] ?? opts.inventory.targetLanguage;
 }
-function flatten(catalogs, named) {
+function flatten(catalogs, named2) {
   const out2 = /* @__PURE__ */ new Map();
   for (const [template, keys] of catalogs) {
-    for (const [key, site3] of keys) out2.set(named ? `${template}#${key}` : key, site3);
+    for (const [key, site3] of keys) out2.set(named2 ? `${template}#${key}` : key, site3);
   }
   return out2;
 }
@@ -46595,7 +46857,7 @@ function sameSet(a, b) {
   return true;
 }
 function readState(path) {
-  if (!path || !existsSync26(path)) return null;
+  if (!path || !existsSync27(path)) return null;
   try {
     const read2 = JSON.parse(readFileSync35(path, "utf8"));
     if (read2 && typeof read2.keys === "object" && read2.keys !== null) return read2;
@@ -46718,21 +46980,25 @@ var COMMAND_HELP = {
   adjudicate: {
     usage: "adjudicate [--apply <rulings.json>]",
     about: "List the hazards, texts that are both copy and an identifier, and write their contract. Exit 1 when a ruling is refused.",
-    flags: [["--apply <file>", "fold rulings: one per site, for every site of the group"], OUT]
+    flags: [
+      ["--apply <file>", "fold rulings: one per site, for every site of the group"],
+      ["--verdict <name>", "who ruled, recorded with each ruling"],
+      OUT
+    ]
   },
   glossary: {
     usage: "glossary [--seed] [--list]",
-    about: "Terms and their fixed translation, in <out>/glossary.md. Your table is never rewritten.",
+    about: "Terms and their fixed translation, in <out>/glossary.md. Only the generated part is rewritten.",
     flags: [["--seed", "propose terms in the generated part of the file"], ["--list", "print the terms in use"], OUT]
   },
   translate: {
     usage: "translate [--backend subagent|cli|api|manual] [--translator '<cmd>'] | --apply '<glob>'",
-    about: "Hand the batches out, or fold the results back.\nResults are checked one by one: a changed placeholder, tag, ICU key or plural set is rejected\nand listed.\n--backend api and a remote --translator send repository text off the machine.",
+    about: "Hand the batches out, or fold the results back.\nResults are checked one by one: a changed placeholder, tag, ICU key or plural set is rejected\nand listed, and so is a glossary term that loses a placeholder.\n--backend api and a remote --translator send repository text off the machine.",
     flags: [
-      ["--apply <glob>", "fold these result files into <out>/TRANSLATIONS.json"],
+      ["--apply <glob>", "fold every result of <out>/results/ into <out>/TRANSLATIONS.json"],
       ["--backend <b>", "subagent (default) and manual write batches and a contract; cli and api run them"],
       ["--translator <cmd>", "cli: batch JSON on stdin, result JSON on stdout"],
-      ["--translator-timeout <ms>", "cli: how long one batch may take"],
+      ["--translator-timeout <s>", "cli and api: how many seconds one batch may take (default 120)"],
       ["--provider <id>", "api: anthropic (default) | openai | openai-compatible"],
       ["--model <name>", "api: default is the small model of the provider"],
       ["--endpoint <url>", "api: any compatible URL, a local server included"],
@@ -46744,10 +47010,10 @@ var COMMAND_HELP = {
   },
   apply: {
     usage: "apply [--write] [--backup] [--allow-dirty] [--no-git] [--no-recover]",
-    about: "Show what the accepted translations would change. With --write, change the files.\nIt lists the planned groups that have no accepted translation and keep the source text.",
+    about: "Show what the accepted translations would change. With --write, change the files and record it\nin <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan made since\n`translate --apply` changed the text those translations answer.\nIt lists the planned groups that have no accepted translation and keep the source text.",
     flags: [
       ["--write", "write the files; refused on a dirty or untracked tree"],
-      ["--backup", "keep the originals under <out>/backup/"],
+      ["--backup", "keep the originals under <out>/backup/; an earlier copy is kept as <name>.~1~"],
       ["--allow-dirty", "write although the tree has uncommitted changes"],
       ["--no-git", "write although this is not a git repository"],
       ["--no-recover", "refuse a site that moved instead of finding it again"],
@@ -46824,6 +47090,15 @@ var GLOBAL = [
   ["--json", "machine-readable output on stdout"],
   ["--quiet", "only the VERDICT line"]
 ];
+var INERT = ["kind", "batch", "new-only", "help"];
+var TOLERATED = { check: ["from", "to"] };
+function flagsOf(command) {
+  return /* @__PURE__ */ new Set([
+    ...[...COMMAND_HELP[command]?.flags ?? [], ...GLOBAL].map(([flag]) => /^--([a-z-]+)/.exec(flag)[1]),
+    ...INERT,
+    ...TOLERATED[command] ?? []
+  ]);
+}
 var table = (rows) => rows.map(([flag, text]) => `  ${flag.padEnd(26)} ${text}`).join("\n");
 var HELP2 = `ultrai18n v${VERSION}: find the human-readable text of a repository, translate it, prove nothing was missed
 
@@ -46850,7 +47125,7 @@ ${table([...c2.flags ?? [], ...GLOBAL])}
 
 // src/init.ts
 import { spawnSync as spawnSync6 } from "child_process";
-import { existsSync as existsSync27, mkdirSync as mkdirSync9, readFileSync as readFileSync36, statSync as statSync15, writeFileSync as writeFileSync11 } from "fs";
+import { existsSync as existsSync28, mkdirSync as mkdirSync9, readFileSync as readFileSync36, statSync as statSync15, writeFileSync as writeFileSync11 } from "fs";
 import { dirname as dirname11, join as join44, resolve as resolve14 } from "path";
 function buildBaseline(report) {
   const accepted = report.gates.flatMap((gate) => gate.findings.map((f) => fingerprint(gate.id, f))).sort();
@@ -46891,7 +47166,7 @@ function gitDir(repo) {
   return resolve14(repo, r.stdout.trim());
 }
 function mayWrite(path, body2, notes, mode) {
-  if (existsSync27(path) && readFileSync36(path, "utf8") !== body2) {
+  if (existsSync28(path) && readFileSync36(path, "utf8") !== body2) {
     notes.push(`${path} already exists and was left as it is \u2014 merge this into it by hand:
 ${body2}`);
     return false;
@@ -46947,7 +47222,7 @@ node "$ENGINE" check --repo . || {
 `;
 
 // src/cli.ts
-import { existsSync as existsSync28, readFileSync as readFileSync37, statSync as statSync16 } from "fs";
+import { existsSync as existsSync29, readFileSync as readFileSync37, statSync as statSync16 } from "fs";
 
 // src/sites.ts
 var VERDICTS = /* @__PURE__ */ new Set(["translate", "do-not-translate", "locale-marker", "needs-judgment", "unclassified"]);
@@ -47661,7 +47936,9 @@ function parseArgs(argv) {
         if (value === void 0) usage(`--${name2} needs a value`);
         flags2[name2] = value;
       } else if (BOOL_FLAGS.has(name2)) {
-        flags2[name2] = true;
+        const value = eq === -1 ? "true" : body2.slice(eq + 1);
+        if (value !== "true" && value !== "false") usage(`--${name2} takes no value`);
+        flags2[name2] = value === "true";
       } else if (RETIRED[name2]) {
         usage(`--${name2} was removed: ${RETIRED[name2]}`);
       } else {
@@ -47674,6 +47951,26 @@ function parseArgs(argv) {
   }
   return { command, positional, flags: flags2 };
 }
+function checkUsage(p) {
+  const known = flagsOf(p.command);
+  const foreign = Object.keys(p.flags).filter((name2) => !known.has(name2));
+  if (foreign.length) {
+    usage(`${p.command} does not take ${foreign.map((f) => `--${f}`).join(", ")} (see \`${p.command} --help\`)`);
+  }
+  const globbed = p.command === "translate" && p.flags.apply !== void 0 && p.positional.every((f) => f.endsWith(".json"));
+  if (p.positional.length && !globbed) {
+    usage(`${p.command} takes no argument ${JSON.stringify(p.positional[0])} (see \`${p.command} --help\`)`);
+  }
+  for (const [flag, allowed] of [
+    ["mode", ["audit", "swap", "i18n", "sync"]],
+    ["backend", ["subagent", "cli", "api", "manual"]]
+  ]) {
+    const value = p.flags[flag];
+    if (value !== void 0 && !allowed.includes(String(value))) {
+      usage(`--${flag} is one of ${allowed.join(", ")}`);
+    }
+  }
+}
 async function main() {
   const p = parseArgs(process.argv.slice(2));
   if (p.flags.help || !p.command && p.positional.length === 0) {
@@ -47681,6 +47978,7 @@ async function main() {
     process.exit(0);
   }
   if (!p.command) usage(`unknown command: ${p.positional[0]}`);
+  checkUsage(p);
   const repo = resolve15(String(p.flags.repo ?? process.cwd()));
   const repoCommands = /* @__PURE__ */ new Set([
     "scan",
@@ -47698,7 +47996,7 @@ async function main() {
     "orchestrate",
     "init"
   ]);
-  if (repoCommands.has(p.command) && (!existsSync28(repo) || !statSync16(repo).isDirectory())) {
+  if (repoCommands.has(p.command) && (!existsSync29(repo) || !statSync16(repo).isDirectory())) {
     usage(`repo not found: ${repo}`);
   }
   const json = p.flags.json === true;
@@ -47802,6 +48100,12 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
             `ultrai18n translate --apply: ${folded.accepted} accepted, ${folded.rejected} rejected, ${folded.refused} refused, ${folded.missing} missing \u2192 ${folded.translations.length} site patches
 `
           );
+          for (const problem of folded.problems) process.stdout.write(`  \u2717 ${problem}
+`);
+          if (folded.unknown) {
+            process.stdout.write(`  ${folded.unknown} answer(s) belong to no item of this plan and were left out
+`);
+          }
         }
         if (folded.rejected || folded.missing) process.exitCode = 1;
         return;
@@ -48003,14 +48307,15 @@ launch:   ${emitted.launch}
         const returns = parsePluralReturns(readJson2(String(p.flags.apply), "the returns file"));
         if (!returns) usage("expected an array of {familyId, file, note}, or {returns: [...]}");
         const todo = readJson2(join46(out2, "PLURALS.todo.json"), "PLURALS.todo.json");
-        const result = verifyPluralReturns({ returns, todo, inventory });
+        const result = verifyPluralReturns({ returns, todo, inventory: await refreshInventory(repo, inventory) });
         writeJson(join46(out2, "PLURALS.verify.json"), result);
         if (json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
         else say(formatPluralVerify(result));
         if (!result.ok) process.exitCode = 1;
         return;
       }
-      const families = (await refreshInventory(repo, inventory)).plurals ?? [];
+      const live = await refreshInventory(repo, inventory);
+      const families = live.plurals ?? [];
       const incomplete = families.filter((f) => f.missing.length || f.extra.length);
       if (json) {
         process.stdout.write(
@@ -48036,7 +48341,7 @@ launch:   ${emitted.launch}
           ) + "\n"
         );
       } else {
-        say(formatPlurals(inventory));
+        say(formatPlurals(live));
       }
       if (incomplete.length) process.exitCode = 1;
       return;
@@ -48061,14 +48366,18 @@ launch:   ${emitted.launch}
     case "init": {
       const out2 = resolve15(String(p.flags.out ?? join46(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
-      const report = check({ repo, inventory, exceptions: readExceptions(join46(out2, "exceptions.json")) });
+      const accepted = p.flags.baseline === true ? check({
+        repo,
+        inventory: await refreshInventory(repo, inventory),
+        exceptions: readExceptions(join46(out2, "exceptions.json"))
+      }) : void 0;
       const result = init2({
         repo,
         out: out2,
         ci: p.flags.ci === true,
         hook: p.flags.hook === true,
         languages: languageFlags(out2),
-        ...p.flags.baseline ? { baseline: report } : {}
+        ...accepted ? { baseline: accepted } : {}
       });
       if (json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
       else {
@@ -48157,13 +48466,15 @@ launch:   ${emitted.launch}
         });
         let wrote = { exceptions: 0, unchanged: 0 };
         if (result.ok) {
-          const existing = existsSync28(dirs.exceptions) ? readJson2(dirs.exceptions, "exceptions.json") : { entries: [] };
+          const existing = existsSync29(dirs.exceptions) ? readJson2(dirs.exceptions, "exceptions.json") : { entries: [] };
           const merged = mergeExceptions(existing, result.accepted);
+          const rulingsPath = join46(out2, "adjudications.json");
+          const rulings = mergeAdjudications(
+            existsSync29(rulingsPath) ? readJson2(rulingsPath, "adjudications.json") : null,
+            result.accepted
+          );
           writeJson(dirs.exceptions, merged.merged);
-          writeJson(join46(out2, "adjudications.json"), {
-            schemaVersion: 1,
-            entries: result.accepted
-          });
+          writeJson(rulingsPath, rulings);
           wrote = { exceptions: merged.wrote, unchanged: merged.unchanged };
         }
         writeJson(join46(out2, "ADJUDICATE.json"), { ...result, wrote });
@@ -48199,7 +48510,7 @@ VERDICT  ${todo.hazards.length ? `${todo.hazards.length} hazard(s) awaiting a ru
       }
       if (p.flags.seed === true) {
         const planned = readJson2(dirs.plan, "PLAN.json");
-        const existing = existsSync28(dirs.glossary) ? readFileSync37(dirs.glossary, "utf8") : null;
+        const existing = existsSync29(dirs.glossary) ? readFileSync37(dirs.glossary, "utf8") : null;
         const next = writeGlossary(
           dirs.glossary,
           existing,
@@ -48251,12 +48562,18 @@ VERDICT  ok \u2014 proposals refreshed`
     case "check": {
       const out2 = resolve15(String(p.flags.out ?? join46(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
+      for (const [flag, scanned] of [["from", inventory.sourceLanguage], ["to", inventory.targetLanguage]]) {
+        const asked = p.flags[flag];
+        if (asked !== void 0 && asked !== "auto" && String(asked) !== scanned) {
+          usage(`check reads the scan, made with --${flag} ${scanned ?? "unknown"}: scan again for --${flag} ${String(asked)}`);
+        }
+      }
       const live = await refreshInventory(repo, inventory);
-      const planned = existsSync28(runDir(out2).plan) ? readJson2(runDir(out2).plan, "PLAN.json") : void 0;
+      const planned = existsSync29(runDir(out2).plan) ? readJson2(runDir(out2).plan, "PLAN.json") : void 0;
       if (planned) requirePlannedSites(live, planned, inventory);
       const exceptions = readExceptions(join46(out2, "exceptions.json"));
       const baselinePath = join46(out2, "baseline.json");
-      const baseline = existsSync28(baselinePath) ? loadBaseline(readJson2(baselinePath, "baseline.json")) : void 0;
+      const baseline = existsSync29(baselinePath) ? loadBaseline(readJson2(baselinePath, "baseline.json")) : void 0;
       const report = check({
         repo,
         inventory: live,
@@ -48272,8 +48589,8 @@ VERDICT  ok \u2014 proposals refreshed`
           inventory,
           live,
           plan: planned,
-          todo: existsSync28(todoPath) ? readJson2(todoPath, "VERIFY.todo.json") : null,
-          result: existsSync28(resultPath) ? readJson2(resultPath, "VERIFY.json") : null
+          todo: existsSync29(todoPath) ? readJson2(todoPath, "VERIFY.todo.json") : null,
+          result: existsSync29(resultPath) ? readJson2(resultPath, "VERIFY.json") : null
         });
         if (!semantic.ok) {
           report.ok = false;

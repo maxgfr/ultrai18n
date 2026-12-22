@@ -141,7 +141,7 @@ export function formatPlurals(inv: Inventory): string {
   if (families.length === 0) {
     lines.push('  No plural families found.')
     lines.push('')
-    lines.push('  The engine reads five arrangements, listed by `plurals --shapes`. If this')
+    lines.push('  The engine reads five arrangements, listed by `dialects`. If this')
     lines.push('  repository pluralises some other way, declare a family in place with an')
     lines.push('  `ultrai18n:plural` comment rather than teaching the engine to guess.')
     lines.push('', 'VERDICT  ok — no plural families in this repository')

@@ -24,7 +24,7 @@ describe('a partial fold', () => {
       const planned = plan(inventory)
       writeJson(runDir(out).plan, planned)
       const site = inventory.sites.find((s) => s.file === 'locales/fr.json' && s.value === en.a)!
-      writeJson(runDir(out).translations, { translations: [{ id: site.id, text: 'Supprimer les documents sélectionnés' }] })
+      writeJson(runDir(out).translations, { planDigest: planned.sourceDigest, translations: [{ id: site.id, text: 'Supprimer les documents sélectionnés' }] })
 
       const report = cmdApply(repo, out, { write: true, recover: true, allowDirty: true } as never)
       expect(report.ok).toBe(true)

@@ -49,6 +49,7 @@ interface TodoFamily {
   anchor: string
   targetCategories: string[]
   forms: Record<string, string>
+  sourceForms?: Record<string, string>
 }
 
 export function parsePluralReturns(raw: unknown): PluralReturn[] | null {
@@ -113,8 +114,22 @@ export function verifyPluralReturns(opts: {
     if (family) {
       const present = new Set(family.forms.map((f) => f.category))
       const absent = target.filter((c) => !present.has(c))
-      if (absent.length === 0 && family.missing.length === 0) {
+      // Having the right NUMBER of forms proves nothing when the source already
+      // had it: English and German both have two.
+      const untouched = family.forms.find((f) =>
+        todo.sourceForms?.[f.category] === f.value && todo.forms[f.category] !== undefined && todo.forms[f.category] !== f.value)
+      if (absent.length === 0 && family.missing.length === 0 && !untouched) {
         claims.push({ familyId, file: todo.file, ok: true, note })
+      } else if (absent.length === 0 && family.missing.length === 0) {
+        claims.push({
+          familyId,
+          file: todo.file,
+          ok: false,
+          note,
+          detail:
+            `its ${untouched!.category} form still reads ${JSON.stringify(untouched!.value)}, the source text. ` +
+            'Where a comment declares the forms, it has to say what the code says now.',
+        })
       } else {
         claims.push({
           familyId,

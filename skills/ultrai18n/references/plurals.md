@@ -20,7 +20,8 @@ shows the key.
 - Android XML, `.stringsdict`, `.xcstrings` and plurals built in code: reported with
   their translated forms in `PLURALS.todo.json`. They need an edit in the code or the
   resource (`orchestrate --phase plural`, after `apply --write`), then a new `scan`
-  and `plurals --apply <returns>`, which checks that the edits were made.
+  and `plurals --apply <returns>`, which checks that the edits were made: every
+  translated form must be there, and none may still read the source text.
 
 ## A plural built by code
 
@@ -31,6 +32,9 @@ comments:
 ```js
 // ultrai18n:plural count=n one="One item in your cart" other="{0} items in your cart"
 ```
+
+When the code is translated, translate the comment with it, or remove it if the new
+code reads the forms from a catalog.
 
 ## A notation the engine does not know (gate G7)
 

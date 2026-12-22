@@ -51,12 +51,9 @@ export function phaseStatuses(out: string): PhaseStatus[] {
   const verifyPath = join(out, 'VERIFY.todo.json')
   const verify = readObject<{ pairs?: unknown }>(verifyPath)
   const verifyPairs = countOf(verify?.pairs)
-  // `apply` writes APPLY.json on a DRY RUN too — guarding the dry run would be
-  // theatre, so the file's existence proves the command ran and never that it
-  // wrote. `plural` and `structural` edit files and must not race `apply
-  // --write`, so the gate reads the report's own `write` flag rather than the
-  // presence of the report. An existence check here would open both phases the
-  // moment someone previewed an apply.
+  // `plural` and `structural` edit files and must not race `apply --write`, so
+  // the gate reads the report's own `write` flag: older versions left a report
+  // after a dry run too.
   const applied = wroteFiles(join(out, 'APPLY.json'))
 
   const dialectPath = join(out, 'dialects.todo.json')
@@ -337,6 +334,8 @@ expression.
   the repository, the framework's plural helper. Do not hand-roll \`n > 1\`.
 - The number of forms is not the number the source had. English has two and
   Russian has four; a target with one form is complete with one.
+- When a comment (\`ultrai18n:plural\`) declares the forms, put the new ones in it
+  if the code still needs it, and remove it otherwise.
 - Where the old code built a word out of a conditional suffix, the whole phrase
   becomes one message per form. A suffix cannot express agreement in a language
   that inflects more than the noun.
@@ -521,8 +520,8 @@ function languageTag(value: unknown): string | null {
 /**
  * Did `apply` actually WRITE, or was it a preview?
  *
- * The report is written on a dry run too — guarding a dry run would be theatre
- * — so its existence proves the command ran and never that it wrote. `plural`
+ * Older versions wrote the report on a dry run too, so its existence
+ * proves the command ran and never that it wrote. `plural`
  * and `structural` edit files and must not race `apply --write`, so they gate
  * on the report's own `write` flag. Every failure to establish that flag reads
  * as "not applied": an unreadable, empty, malformed or `null` report is not

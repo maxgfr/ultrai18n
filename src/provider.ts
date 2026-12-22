@@ -233,7 +233,70 @@ export function keyRequired(endpoint: string): boolean {
   return !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/)/.test(endpoint)
 }
 
-export function formatProviders(resolved: ResolvedProvider): string {
+/**
+ * What may be shown of a provider, and a filter for text that may quote it.
+ *
+ * A custom header is usually the credential of a gateway, and an endpoint can
+ * carry one too. Neither belongs in stdout or in FAILED.json, and an HTTP error
+ * likes to repeat both.
+ */
+export function redactor(
+  provider: ResolvedProvider,
+  key?: string,
+): { provider: ResolvedProvider; text: (message: string) => string } {
+  const preset = PROVIDERS_BY_ID.get(provider.provider)?.headers ?? {}
+  const secrets = new Set<string>(key ? [key] : [])
+  const headers: Record<string, string> = {}
+  for (const [name, value] of Object.entries(provider.headers)) {
+    if (preset[name] === value) {
+      headers[name] = value
+      continue
+    }
+    headers[name] = HIDDEN
+    for (const part of [value, ...String(value).split(/\s+/)]) secrets.add(String(part))
+  }
+  let endpoint = provider.endpoint
+  const url = parsed(endpoint)
+  if (url) {
+    const carried = [url.username, url.password, ...url.searchParams.values()].filter(Boolean)
+    for (const value of carried) for (const form of [value, encodeURIComponent(value), decoded(value)]) secrets.add(form)
+    if (carried.length) {
+      if (url.username) url.username = HIDDEN
+      if (url.password) url.password = HIDDEN
+      for (const name of [...url.searchParams.keys()]) url.searchParams.set(name, HIDDEN)
+      endpoint = url.href
+    }
+  }
+  // Longest first, so that a value inside another one leaves no remainder. A
+  // word too short to be a credential would only garble the message.
+  const hidden = [...secrets].filter((s) => s.length > 3 && s.toLowerCase() !== 'bearer' && s.toLowerCase() !== 'basic')
+    .sort((a, b) => b.length - a.length)
+  return {
+    provider: { ...provider, endpoint, headers },
+    text: (message) => hidden.reduce((text, secret) => text.replaceAll(secret, HIDDEN), message),
+  }
+}
+
+const HIDDEN = 'REDACTED'
+
+function parsed(endpoint: string): URL | null {
+  try {
+    return new URL(endpoint)
+  } catch {
+    return null
+  }
+}
+
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+export function formatProviders(provider: ResolvedProvider): string {
+  const resolved = redactor(provider).provider
   const lines = [`ultrai18n translate — provider ${resolved.provider}`, '']
   for (const [key, value] of [
     ['endpoint', resolved.endpoint],

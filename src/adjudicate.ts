@@ -225,6 +225,18 @@ export function mergeExceptions(existing: Exceptions, accepted: Adjudication[]):
   }
 }
 
+/**
+ * The rulings on record with these added.
+ *
+ * A run rules on the hazards open at the time. The ones it answered before are
+ * closed by the entries already here, and dropping those opens them again.
+ */
+export function mergeAdjudications(existing: Adjudications | null, accepted: Adjudication[]): Adjudications {
+  const byKey = new Map((existing?.entries ?? []).map((e) => [e.siteKey, e]))
+  for (const a of accepted) byKey.set(a.siteKey, a)
+  return { schemaVersion: 1, entries: [...byKey.values()].sort((a, b) => (a.siteKey < b.siteKey ? -1 : 1)) }
+}
+
 export function readAdjudications(path: string): Map<string, Adjudication> {
   if (!existsSync(path)) return new Map()
   try {

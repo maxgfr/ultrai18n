@@ -15,7 +15,7 @@ import { buildVerify, applyVerdicts, checkSemantic, formatVerifyTodo, type Verif
 import { refreshInventory, requirePlannedSites } from './live'
 import { contractFor, languageFlags, orchestrate, phaseStatuses, type PhaseName } from './orchestrate'
 import { sync, formatSync } from './sync'
-import { HELP, helpFor } from './help'
+import { HELP, flagsOf, helpFor } from './help'
 import { init, loadBaseline, type Baseline } from './init'
 import { writeJson } from './commands'
 import type { Plan } from './plan'
@@ -28,7 +28,7 @@ import { formatPluralVerify, parsePluralReturns, verifyPluralReturns } from './p
 import { profile, selfTest, formatGuess, formatProfile, formatSelfTest } from './langcmd'
 import { detect } from './lang/detect'
 import {
-  buildHazardTodo, formatAdjudicate, mergeExceptions, parseRulings,
+  buildHazardTodo, formatAdjudicate, mergeAdjudications, mergeExceptions, parseRulings, type Adjudications,
 } from './adjudicate'
 import { EXCEPTION_REASONS, type Exceptions } from './check'
 import { formatProviders, resolveProvider, type ProviderOverrides } from './provider'
@@ -98,7 +98,10 @@ export function parseArgs(argv: string[]): Parsed {
         if (value === undefined) usage(`--${name} needs a value`)
         flags[name] = value
       } else if (BOOL_FLAGS.has(name)) {
-        flags[name] = true
+        // `--write=false` says no. Reading the name alone turned it into a yes.
+        const value = eq === -1 ? 'true' : body.slice(eq + 1)
+        if (value !== 'true' && value !== 'false') usage(`--${name} takes no value`)
+        flags[name] = value === 'true'
       } else if (RETIRED[name]) {
         usage(`--${name} was removed: ${RETIRED[name]}`)
       } else {
@@ -112,6 +115,34 @@ export function parseArgs(argv: string[]): Parsed {
   return { command, positional, flags }
 }
 
+/**
+ * Refuse what this command would silently ignore, before it reads or writes.
+ *
+ * `apply --write README.md` reads as "this file only" and `apply --write false`
+ * as "do not": both used to write everything.
+ */
+function checkUsage(p: Parsed): void {
+  const known = flagsOf(p.command)
+  const foreign = Object.keys(p.flags).filter((name) => !known.has(name))
+  if (foreign.length) {
+    usage(`${p.command} does not take ${foreign.map((f) => `--${f}`).join(', ')} (see \`${p.command} --help\`)`)
+  }
+  // An unquoted `--apply results/*.json` arrives here as many arguments.
+  const globbed = p.command === 'translate' && p.flags.apply !== undefined && p.positional.every((f) => f.endsWith('.json'))
+  if (p.positional.length && !globbed) {
+    usage(`${p.command} takes no argument ${JSON.stringify(p.positional[0])} (see \`${p.command} --help\`)`)
+  }
+  for (const [flag, allowed] of [
+    ['mode', ['audit', 'swap', 'i18n', 'sync']],
+    ['backend', ['subagent', 'cli', 'api', 'manual']],
+  ] as const) {
+    const value = p.flags[flag]
+    if (value !== undefined && !(allowed as readonly string[]).includes(String(value))) {
+      usage(`--${flag} is one of ${allowed.join(', ')}`)
+    }
+  }
+}
+
 
 async function main(): Promise<void> {
   const p = parseArgs(process.argv.slice(2))
@@ -121,6 +152,7 @@ async function main(): Promise<void> {
     process.exit(0)
   }
   if (!p.command) usage(`unknown command: ${p.positional[0]}`)
+  checkUsage(p)
 
   const repo = resolve(String(p.flags.repo ?? process.cwd()))
   const repoCommands = new Set([
@@ -240,6 +272,10 @@ async function main(): Promise<void> {
             `ultrai18n translate --apply: ${folded.accepted} accepted, ${folded.rejected} rejected, ` +
               `${folded.refused} refused, ${folded.missing} missing → ${folded.translations.length} site patches\n`,
           )
+          for (const problem of folded.problems) process.stdout.write(`  ✗ ${problem}\n`)
+          if (folded.unknown) {
+            process.stdout.write(`  ${folded.unknown} answer(s) belong to no item of this plan and were left out\n`)
+          }
         }
         if (folded.rejected || folded.missing) process.exitCode = 1
         return
@@ -442,7 +478,7 @@ async function main(): Promise<void> {
         const returns = parsePluralReturns(readJson<unknown>(String(p.flags.apply), 'the returns file'))
         if (!returns) usage('expected an array of {familyId, file, note}, or {returns: [...]}')
         const todo = readJson<{ families: never[] }>(join(out, 'PLURALS.todo.json'), 'PLURALS.todo.json')
-        const result = verifyPluralReturns({ returns, todo, inventory })
+        const result = verifyPluralReturns({ returns, todo, inventory: await refreshInventory(repo, inventory) })
         writeJson(join(out, 'PLURALS.verify.json'), result)
         if (json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
         else say(formatPluralVerify(result))
@@ -452,7 +488,8 @@ async function main(): Promise<void> {
 
       // On the files as they are now, like `sync` and `check`: after an `apply`
       // the inventory still says the form just written is missing.
-      const families = ((await refreshInventory(repo, inventory)).plurals ?? []) as PluralFamily[]
+      const live = await refreshInventory(repo, inventory)
+      const families = (live.plurals ?? []) as PluralFamily[]
       const incomplete = families.filter((f) => f.missing.length || f.extra.length)
       if (json) {
         process.stdout.write(
@@ -478,7 +515,7 @@ async function main(): Promise<void> {
           ) + '\n',
         )
       } else {
-        say(formatPlurals(inventory))
+        say(formatPlurals(live))
       }
       if (incomplete.length) process.exitCode = 1
       return
@@ -506,14 +543,21 @@ async function main(): Promise<void> {
     case 'init': {
       const out = resolve(String(p.flags.out ?? join(repo, '.ultrai18n')))
       const inventory = readJson<Inventory>(runDir(out).inventory, 'inventory.json')
-      const report = check({ repo, inventory, exceptions: readExceptions(join(out, 'exceptions.json')) })
+      // What is accepted is what `check` reports now, so it is read the same way.
+      const accepted = p.flags.baseline === true
+        ? check({
+            repo,
+            inventory: await refreshInventory(repo, inventory),
+            exceptions: readExceptions(join(out, 'exceptions.json')),
+          })
+        : undefined
       const result = init({
         repo,
         out,
         ci: p.flags.ci === true,
         hook: p.flags.hook === true,
         languages: languageFlags(out),
-        ...(p.flags.baseline ? { baseline: report } : {}),
+        ...(accepted ? { baseline: accepted } : {}),
       })
       if (json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
       else {
@@ -625,11 +669,13 @@ async function main(): Promise<void> {
             ? readJson<Exceptions>(dirs.exceptions, 'exceptions.json')
             : { entries: [] }
           const merged = mergeExceptions(existing, result.accepted)
+          const rulingsPath = join(out, 'adjudications.json')
+          const rulings = mergeAdjudications(
+            existsSync(rulingsPath) ? readJson<Adjudications>(rulingsPath, 'adjudications.json') : null,
+            result.accepted,
+          )
           writeJson(dirs.exceptions, merged.merged)
-          writeJson(join(out, 'adjudications.json'), {
-            schemaVersion: 1,
-            entries: result.accepted,
-          })
+          writeJson(rulingsPath, rulings)
           wrote = { exceptions: merged.wrote, unchanged: merged.unchanged }
         }
         writeJson(join(out, 'ADJUDICATE.json'), { ...result, wrote })
@@ -716,6 +762,12 @@ async function main(): Promise<void> {
     case 'check': {
       const out = resolve(String(p.flags.out ?? join(repo, '.ultrai18n')))
       const inventory = readJson<Inventory>(runDir(out).inventory, 'inventory.json')
+      for (const [flag, scanned] of [['from', inventory.sourceLanguage], ['to', inventory.targetLanguage]] as const) {
+        const asked = p.flags[flag]
+        if (asked !== undefined && asked !== 'auto' && String(asked) !== scanned) {
+          usage(`check reads the scan, made with --${flag} ${scanned ?? 'unknown'}: scan again for --${flag} ${String(asked)}`)
+        }
+      }
       const live = await refreshInventory(repo, inventory)
       const planned = existsSync(runDir(out).plan) ? readJson<Plan>(runDir(out).plan, 'PLAN.json') : undefined
       if (planned) requirePlannedSites(live, planned, inventory)

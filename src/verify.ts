@@ -119,7 +119,9 @@ export function buildVerify(opts: BuildVerifyOptions): VerifyTodo {
     const digest = readLive(repo, site)
     if (digest === null) throw new Error(`${site.id}: selected site could not be read from the repository`)
     pairs.push({
-      claimId: group.id,
+      // Bound to the bytes under review: a verdict kept from before a correction
+      // must not count for the text that replaced what it judged.
+      claimId: `${group.id}-${digest.slice(0, 6)}`,
       siteId: site.id,
       claim: `${JSON.stringify(group.text)} → ${JSON.stringify(currentValue(repo, site) ?? '?')} (${group.role}${group.holes.length ? `, holes ${group.holes.join(',')}` : ''}) is correct, complete and idiomatic, preserves every placeholder, and fits its host site`,
       src: group.text,
@@ -288,9 +290,9 @@ export function checkSemantic(opts: SemanticCheckOptions): SemanticCheck {
         repo: opts.repo, inventory: opts.inventory, live: opts.live,
         plan: opts.plan, ...opts.todo.selection,
       })
-      const handedOut = new Map(opts.todo.pairs.map((pair) => [pair.claimId, pair]))
+      const handedOut = new Map(opts.todo.pairs.map((pair) => [pair.siteId ?? pair.claimId, pair]))
       if (required.pairs.length !== handedOut.size || required.pairs.some((pair) => {
-        const old = handedOut.get(pair.claimId)
+        const old = handedOut.get(pair.siteId!)
         // Lines may move after review; the site and reviewed bytes must not.
         return !old || pair.siteId !== old.siteId || pair.src !== old.src || pair.digest !== old.digest
       })) {

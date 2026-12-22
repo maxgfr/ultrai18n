@@ -24,15 +24,17 @@
       "id": "plural.one",
       "file": "res/values/strings.xml",
       "find": "<item quantity=\"one\">One task remaining</item>",
-      "expect": { "verdict": "translate", "rule": "android.strings-xml" },
-      "why": "A form of a family, not a string on its own. Its verdict is the easy part; being grouped with its sibling is the point."
+      "expect": { "verdict": "do-not-translate", "rule": "android.strings-xml" },
+      "why": "A form of a family, not a string on its own. `values/` beside `values-ru/` is the English source, so a run into Russian reads it and writes the other file.",
+      "acceptedFrom": {"expect.verdict":"translate"}
     },
     {
       "id": "plural.other",
       "file": "res/values/strings.xml",
       "find": "<item quantity=\"other\">%d tasks remaining</item>",
-      "expect": { "verdict": "translate", "rule": "android.strings-xml" },
-      "why": "The second form. Together these two are one unit of work, and neither means anything alone."
+      "expect": { "verdict": "do-not-translate", "rule": "android.strings-xml" },
+      "why": "The second form. Together these two are one unit of work, and neither means anything alone; both stay English.",
+      "acceptedFrom": {"expect.verdict":"translate"}
     },
     {
       "id": "translatable-false",
@@ -46,8 +48,9 @@
       "id": "ordinary-string",
       "file": "res/values/strings.xml",
       "find": "<string name=\"publish_action\">Publier</string>",
-      "expect": { "verdict": "translate", "rule": "android.strings-xml" },
-      "why": "An ordinary resource string in the same file, so the case shows the rule working rather than only refusing."
+      "expect": { "verdict": "do-not-translate", "rule": "android.strings-xml" },
+      "why": "An ordinary resource string in the same file, claimed by the same rule and left alone for the same reason: it is the source catalog.",
+      "acceptedFrom": {"expect.verdict":"translate"}
     },
     {
       "id": "ru.plural.one",

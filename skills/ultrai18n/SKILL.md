@@ -67,7 +67,8 @@ where it stands; it does not create a catalog or a missing key.
    and `plan` again. Translation waits until none is open.
 3. `translate` writes batches and the translator's contract. Results go to
    `<out>/results/`; `translate --apply '<glob>'` checks and folds them. Fix what it
-   rejects: a partial fold is allowed, and is not a finished translation.
+   rejects: a partial fold is allowed, and is not a finished translation. After a new
+   `scan` or `plan`, fold again: `apply` refuses translations made for another plan.
 4. `apply` shows the changes and lists what would stay in the source language. With
    the user's yes, `apply --write`.
 5. `verify`, judge the listed pairs against the files, `verify --apply`, then

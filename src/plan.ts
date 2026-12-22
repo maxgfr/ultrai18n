@@ -15,7 +15,7 @@ import { sha256, normalizeForGrouping } from './identity'
 import { icuSentence, type Category, type PluralFamily, type WriteMode } from './plural'
 import type { Adjudication } from './adjudicate'
 import { tokensIn } from './placeholders'
-import { catalogKey, catalogPath, localeLanguage, sameLocale } from './locale'
+import { catalogIndex, catalogKey, localeLanguage, sameLocale } from './locale'
 
 /** Register vocabulary handed to a translator. One token replaces a paragraph of instructions. */
 export type Role =
@@ -108,6 +108,11 @@ export interface Plan {
    * so the group goes back to being a hazard and this says why.
    */
   staleAdjudications: { siteKey: string; why: string }[]
+  /**
+   * What `planDigest` said when this was planned. Absent on a plan made before
+   * it was recorded.
+   */
+  sourceDigest?: string
   counts: {
     sites: number
     groups: number
@@ -186,6 +191,28 @@ function rulingFor(
   return 'resolved'
 }
 
+/**
+ * Which text this plan answers for, as one hash.
+ *
+ * A site id names a PLACE, and the place outlives its text: after an edit and a
+ * new scan the same id points at new words. An answer is only worth what it was
+ * an answer to, so everything downstream of the plan carries this and refuses
+ * to be used on anything else.
+ */
+export function planDigest(p: Plan, inv: Inventory): string {
+  const hash = new Map(inv.sites.map((s) => [s.id, s.contentHash]))
+  const texts = (ids: string[]): (string | null)[][] => ids.map((id) => [id, hash.get(id) ?? null])
+  return sha256(
+    JSON.stringify([
+      p.sourceLang, p.targetLang, inv.sourceLanguage, inv.targetLanguage,
+      p.groups.map((g) => [
+        g.id, g.status, g.text, g.memo?.text ?? null, g.plural?.forms ?? null, g.plural?.targetCategories ?? null,
+        texts(g.sites), texts(g.mirrors),
+      ]),
+    ]),
+  ).slice(0, 16)
+}
+
 const TEST_FILE = /(\.|\/)(test|spec)\.[cm]?[jt]sx?$|(^|\/)(__tests__|e2e)\//
 
 export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
@@ -239,7 +266,7 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
     const normalized = normalizeForGrouping(first.value)
     const role = roleOf(first)
     const group: Group = {
-      id: 'g_' + key.slice(0, 12),
+      id: groupId(inv, key),
       text: first.value,
       role,
       roleClass: classOf(role),
@@ -296,7 +323,9 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
   )
   for (const family of families) {
     const group = pluralGroup(family, inv.targetLanguage, inv.sourceLanguage, sourceForms, bySiteId)
-    if (group) groups.push(group)
+    if (!group) continue
+    group.id = groupId(inv, JSON.stringify([family.id, group.plural]))
+    groups.push(group)
   }
 
   attachMirrors(groups, inv)
@@ -305,7 +334,7 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
 
   const pending = groups.filter((g) => g.status === 'pending')
   const plural = groups.filter((g) => g.plural)
-  return {
+  const result: Plan = {
     schemaVersion: 1,
     sourceLang: inv.sourceLanguage ?? 'unknown',
     targetLang: inv.targetLanguage,
@@ -327,6 +356,19 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
       pluralCompleting: plural.filter((g) => g.plural!.op === 'complete').length,
     },
   }
+  result.sourceDigest = planDigest(result, inv)
+  return result
+}
+
+/**
+ * The id a translator answers with.
+ *
+ * It says what was asked: these words, into this language. An answer kept from
+ * an earlier plan then matches nothing once either has changed, instead of
+ * putting French in a German catalog.
+ */
+function groupId(inv: Inventory, key: string): string {
+  return 'g_' + sha256(`${inv.sourceLanguage}\0${inv.targetLanguage}\0${key}`).slice(0, 12)
 }
 
 /**
@@ -343,8 +385,9 @@ function alreadyTranslated(inv: Inventory): Set<string> {
   if (!from || localeLanguage(from) === localeLanguage(inv.targetLanguage)) return out
   const source = new Map<string, string>()
   const target: [Site, string][] = []
+  const catalogs = catalogIndex(inv.sites.map((s) => s.file))
   for (const site of inv.sites) {
-    const at = catalogPath(site.file)
+    const at = catalogs.of(site.file)
     if (!at) continue
     const key = `${at.template}\0${catalogKey(site.siteKey, at.locale)}`
     if (sameLocale(at.locale, inv.targetLanguage)) target.push([site, key])
@@ -417,7 +460,7 @@ function pluralGroup(
 
   const canonical = forms.other ?? family.forms[0]?.value ?? ''
   const group: Group = {
-    id: 'g_' + family.id.slice(3, 15),
+    id: '',
     text: canonical,
     role: 'label',
     roleClass: 'ui-short',

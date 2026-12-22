@@ -15,6 +15,14 @@ export interface Placeholders {
   ordered: string[]
 }
 
+/**
+ * Symfony's `%name%`, which is not a `%n` nor a `%d` followed by a word.
+ *
+ * The closing sign opens no token of its own: `%dx%d` and `%dx%.2f` are two of
+ * those. Punctuation after it opens nothing either, so `Hello %name%.` counts.
+ */
+const PERCENT_NAME = '%[A-Za-z_][\\w.-]+%(?!\\w|[%@$]|[-+#0]*(?:\\d|\\.\\d|\\.?\\*))'
+
 const NAMED: [RegExp, (m: RegExpMatchArray) => string][] = [
   // i18next: `{{name}}`, `{{- name}}` unescaped, `{{when, DD/MM}}` formatted.
   [/\{\{\s*-?\s*([\w$][\w.$-]*)\s*(?:,[^{}]*)?\}\}/g, (m) => `{{${m[1]}}}`],
@@ -22,9 +30,7 @@ const NAMED: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/%\{\s*([\w.]+)\s*\}/g, (m) => `%{${m[1]}}`],
   [/%\(([\w.]+)\)[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%(${m[1]})${m[2]}`],
   [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`],
-  // Symfony: `%name%`, which is not a `%n` nor a `%d` followed by a word. The
-  // closing sign opens no token of its own: `%dx%d` is two of those.
-  [/%([A-Za-z_][\w.-]+)%(?![\w%@.$-])/g, (m) => `%${m[1]}%`],
+  [new RegExp(PERCENT_NAME, 'g'), (m) => m[0]],
 ]
 
 /**
@@ -172,7 +178,12 @@ export function tagProblems(source: string, translation: string, only?: RegExp):
 }
 
 /** `#` stands for the count in ICU, and is an ordinary character anywhere else. */
-const LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|%[A-Za-z_][\w.-]+%(?![\w%@.$-])|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g
+const LOOSE = new RegExp(
+  String.raw`\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|` +
+    PERCENT_NAME +
+    String.raw`|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#`,
+  'g',
+)
 
 /** Every token of a plural form, as written: what the translator is told to keep. */
 export function tokensIn(text: string): string[] {

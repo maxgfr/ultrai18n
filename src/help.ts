@@ -72,11 +72,15 @@ export const COMMAND_HELP: Record<string, CommandHelp> = {
   adjudicate: {
     usage: 'adjudicate [--apply <rulings.json>]',
     about: 'List the hazards, texts that are both copy and an identifier, and write their contract. Exit 1 when a ruling is refused.',
-    flags: [['--apply <file>', 'fold rulings: one per site, for every site of the group'], OUT],
+    flags: [
+      ['--apply <file>', 'fold rulings: one per site, for every site of the group'],
+      ['--verdict <name>', 'who ruled, recorded with each ruling'],
+      OUT,
+    ],
   },
   glossary: {
     usage: 'glossary [--seed] [--list]',
-    about: 'Terms and their fixed translation, in <out>/glossary.md. Your table is never rewritten.',
+    about: 'Terms and their fixed translation, in <out>/glossary.md. Only the generated part is rewritten.',
     flags: [['--seed', 'propose terms in the generated part of the file'], ['--list', 'print the terms in use'], OUT],
   },
   translate: {
@@ -84,13 +88,13 @@ export const COMMAND_HELP: Record<string, CommandHelp> = {
     about:
       'Hand the batches out, or fold the results back.\n' +
       'Results are checked one by one: a changed placeholder, tag, ICU key or plural set is rejected\n' +
-      'and listed.\n' +
+      'and listed, and so is a glossary term that loses a placeholder.\n' +
       '--backend api and a remote --translator send repository text off the machine.',
     flags: [
-      ['--apply <glob>', 'fold these result files into <out>/TRANSLATIONS.json'],
+      ['--apply <glob>', 'fold every result of <out>/results/ into <out>/TRANSLATIONS.json'],
       ['--backend <b>', 'subagent (default) and manual write batches and a contract; cli and api run them'],
       ['--translator <cmd>', 'cli: batch JSON on stdin, result JSON on stdout'],
-      ['--translator-timeout <ms>', 'cli: how long one batch may take'],
+      ['--translator-timeout <s>', 'cli and api: how many seconds one batch may take (default 120)'],
       ['--provider <id>', 'api: anthropic (default) | openai | openai-compatible'],
       ['--model <name>', 'api: default is the small model of the provider'],
       ['--endpoint <url>', 'api: any compatible URL, a local server included'],
@@ -103,11 +107,13 @@ export const COMMAND_HELP: Record<string, CommandHelp> = {
   apply: {
     usage: 'apply [--write] [--backup] [--allow-dirty] [--no-git] [--no-recover]',
     about:
-      'Show what the accepted translations would change. With --write, change the files.\n' +
+      'Show what the accepted translations would change. With --write, change the files and record it\n' +
+      'in <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan made since\n' +
+      '`translate --apply` changed the text those translations answer.\n' +
       'It lists the planned groups that have no accepted translation and keep the source text.',
     flags: [
       ['--write', 'write the files; refused on a dirty or untracked tree'],
-      ['--backup', 'keep the originals under <out>/backup/'],
+      ['--backup', 'keep the originals under <out>/backup/; an earlier copy is kept as <name>.~1~'],
       ['--allow-dirty', 'write although the tree has uncommitted changes'],
       ['--no-git', 'write although this is not a git repository'],
       ['--no-recover', 'refuse a site that moved instead of finding it again'],
@@ -201,6 +207,20 @@ const GLOBAL: [string, string][] = [
   ['--json', 'machine-readable output on stdout'],
   ['--quiet', 'only the VERDICT line'],
 ]
+
+/** Accepted and without effect; kept so that existing scripts still run. */
+const INERT = ['kind', 'batch', 'new-only', 'help']
+/** `check` reads the languages of the scan. Older scripts name them, so they are checked, not used. */
+const TOLERATED: Record<string, string[]> = { check: ['from', 'to'] }
+
+/** The flags a command does something with. Any other one is a mistake to report, not to ignore. */
+export function flagsOf(command: string): Set<string> {
+  return new Set([
+    ...[...(COMMAND_HELP[command]?.flags ?? []), ...GLOBAL].map(([flag]) => /^--([a-z-]+)/.exec(flag)![1]!),
+    ...INERT,
+    ...(TOLERATED[command] ?? []),
+  ])
+}
 
 const table = (rows: [string, string][]): string =>
   rows.map(([flag, text]) => `  ${flag.padEnd(26)} ${text}`).join('\n')

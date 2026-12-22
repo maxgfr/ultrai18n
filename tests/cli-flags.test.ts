@@ -4,7 +4,7 @@
 // something happened. Five now do something; one was removed, with the argument
 // rather than with `unknown flag`.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -137,12 +137,36 @@ describe('--backup', () => {
     // A `.bak` next to a file is WALKED by the next scan: it becomes a phantom
     // duplicate site and fails G6 on a repository that is entirely correct.
     // The run directory is already in the walker's ignore list.
-    const out = join(repo, '.ultrai18n')
-    mkdirSync(out, { recursive: true })
-    expect(join(out, 'backup').startsWith(out)).toBe(true)
-    // And nothing shaped like a stray backup is left in the tree.
-    expect(existsSync(join(repo, 'src/app.ts.bak'))).toBe(false)
-    expect(readFileSync(join(repo, 'src/app.ts'), 'utf8')).toContain('Enregistrer')
+    const engine = resolve('skills/ultrai18n/scripts/ultrai18n.mjs')
+    const root = mkdtempSync(join(tmpdir(), 'ultrai18n-backup-'))
+    const cli = (...args: string[]): string => {
+      const r = spawnSync(process.execPath, [engine, ...args, '--repo', root], { cwd: root, encoding: 'utf8' })
+      expect(r.status, `${args.join(' ')}\n${r.stdout}${r.stderr}`).toBe(0)
+      return r.stdout
+    }
+    try {
+      const original = Buffer.from("export const label = 'Enregistrer les modifications'\r\n")
+      mkdirSync(join(root, 'src'))
+      writeFileSync(join(root, 'src/app.ts'), original)
+      cli('scan', '--from', 'fr', '--to', 'en')
+      cli('plan')
+      const batch = JSON.parse(readFileSync(join(root, '.ultrai18n/batches/000.batch.json'), 'utf8')) as { items: { id: string }[] }
+      mkdirSync(join(root, '.ultrai18n/results'))
+      writeFileSync(
+        join(root, '.ultrai18n/results/000.result.json'),
+        JSON.stringify(batch.items.map(({ id }) => ({ id, text: 'Save the changes' }))),
+      )
+      cli('translate', '--apply', 'results')
+      const report = JSON.parse(cli('apply', '--write', '--no-git', '--backup', '--json')) as { backups: string[] }
+
+      const kept = join(root, '.ultrai18n/backup/src/app.ts')
+      expect(report.backups).toEqual([kept])
+      expect(readFileSync(kept).equals(original)).toBe(true)
+      expect(readFileSync(join(root, 'src/app.ts'), 'utf8')).toContain('Save the changes')
+      expect(readdirSync(join(root, 'src'))).toEqual(['app.ts'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 

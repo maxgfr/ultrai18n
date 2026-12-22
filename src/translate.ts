@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import type { Group } from './plan'
 import { validate, validatePlural, rejects, type Violation } from './validate'
-import { keyRequired, readAnswer, requestBody, requestHeaders, type ResolvedProvider } from './provider'
+import { keyRequired, readAnswer, redactor, requestBody, requestHeaders, type ResolvedProvider } from './provider'
 
 export interface BatchItem {
   id: string
@@ -388,6 +388,8 @@ export async function runApiBackend(batch: Batch, opts: ApiBackendOptions): Prom
     const parsed = parseResult(text, batch.batchId)
     if (!parsed) throw new Error(`batch ${batch.batchId}: the response was not the expected JSON`)
     return parsed
+  } catch (err) {
+    throw new Error(redactor(opts.provider, key).text((err as Error).message))
   } finally {
     clearTimeout(timer)
   }

@@ -82,6 +82,11 @@ before `check --semantic`. Both gates read current sites with the original scan 
 no manual rescan is needed. Missing sites and changed ordinal comment structure require review.
 The semantic gate checks unique worklist coverage and the reviewed bytes, not stored counters.
 
+Accepted translations answer the plan they were made for. A `scan` that found other text asks for a
+new `plan`, and `apply` refuses to write until `translate --apply` ran on it, so an old translation
+never lands on a sentence that has changed. Without `--write`, `apply` writes nothing at all;
+`APPLY.json` records the last write. `--backup` keeps every earlier copy.
+
 ## Proving it
 
 Three instruments, and the first runs on **your** repository rather than on a benchmark.
@@ -173,8 +178,11 @@ source each translation was made from; keep it, and the next run lists what is s
 
 A translation that renames or drops a placeholder is refused when it is folded, before any file
 changes. `apply` lists the planned texts that have no accepted translation: they stay in the source
-language, and nothing is filled in for them. A locale is its whole tag, so `--to pt-BR` never writes
-in `pt-PT`.
+language, and nothing is filled in for them. A locale is its whole tag, whatever its case, so
+`--to pt-BR` never writes in `pt-PT` or `pt-pt`. A catalog that names no locale next to ones that do
+(`values/strings.xml` beside `values-fr/`, `messages.properties` beside `messages_fr.properties`,
+`Base.lproj`) is the default one: it is read as the source and never written, unless the source
+language has a file of its own and the target has none.
 
 Arrangements are **data, not code**. Three mechanical primitives live in the engine — one form per
 site with the category on its anchor path, every form in one value split by a delimiter, every form
@@ -249,7 +257,7 @@ Other backends: a generic CLI (`--translator '<command>'`), direct HTTP (`--back
 manual. The API backend is fully configurable — `--provider anthropic|openai|openai-compatible`,
 `--model`, `--endpoint`, `--key-env`, `--max-tokens`, overridable by `ULTRAI18N_*` environment
 variables and by `.ultrai18n/config.json`, with resolved settings printed and their source named
-before anything is sent. Every preset defaults to its provider's SMALL tier, and a localhost
+before anything is sent. Header values, and credentials inside an endpoint, print as `REDACTED`. Every preset defaults to its provider's SMALL tier, and a localhost
 endpoint needs no key, so a local model is one flag away.
 
 ## Limits
