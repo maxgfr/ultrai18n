@@ -1,3 +1,11 @@
+## [1.4.9](https://github.com/maxgfr/ultrai18n/compare/v1.4.8...v1.4.9) (2026-12-22)
+
+
+### Bug Fixes
+
+* keep the user's files and refuse what the current text does not back ([6873033](https://github.com/maxgfr/ultrai18n/commit/6873033397e134ef22ffb779a7327ac7d82361a6))
+* **locale:** never write over the source catalog, whatever names its locale ([f8e8aba](https://github.com/maxgfr/ultrai18n/commit/f8e8aba55ac85f88d3d423b3475eaf38f5556b58))
+
 ## [1.4.8](https://github.com/maxgfr/ultrai18n/compare/v1.4.7...v1.4.8) (2026-12-22)
 
 
