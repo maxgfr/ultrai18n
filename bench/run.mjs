@@ -29,7 +29,7 @@
 import { spawnSync } from 'node:child_process'
 import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
-  rmSync, symlinkSync, writeFileSync,
+  renameSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -39,6 +39,9 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const ENGINE = join(ROOT, 'skills', 'ultrai18n', 'scripts', 'ultrai18n.mjs')
 const CORPUS = join(ROOT, 'bench', 'corpus')
 const OUT = join(ROOT, 'bench', '.out')
+
+/** `package.json.fixture` is `package.json` in the repository under test. */
+const FIXTURE = '.fixture'
 
 const EXIT_OK = 0
 const EXIT_FAILED = 1
@@ -448,6 +451,11 @@ function isolate(dir, expected, name) {
   // `expected.json` is the ground truth, not part of the repository under test.
   rmSync(join(repo, 'expected.json'), { force: true })
   rmSync(join(repo, '.ultrai18n'), { recursive: true, force: true })
+  // Kept under another name here, so that no dependency scanner takes a
+  // fixture's manifest for one of ours.
+  for (const file of readdirSync(repo, { recursive: true })) {
+    if (file.endsWith(FIXTURE)) renameSync(join(repo, file), join(repo, file.slice(0, -FIXTURE.length)))
+  }
 
   // Files a git repository can hold but this one should not: a megabyte of
   // filler, and a symlink pointing out of the tree. Declared in the ground
@@ -740,7 +748,7 @@ function evaluate(dir, expected, inventory, report, deterministic) {
  * fails loudly instead of silently pointing at the wrong line.
  */
 function locate(dir, e) {
-  const abs = join(dir, e.file)
+  const abs = [e.file, e.file + FIXTURE].map((f) => join(dir, f)).find((f) => existsSync(f)) ?? join(dir, e.file)
   if (!existsSync(abs)) return { error: `${e.file} does not exist in the case` }
   const decoded = decode(readFileSync(abs))
   if (!decoded) return { error: `${e.file} is binary or latin1 — its spans are not byte-addressable` }

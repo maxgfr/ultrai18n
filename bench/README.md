@@ -31,7 +31,9 @@ recall is measured against a floor a human can move with a commit message.
 ## Adding a case
 
 1. `mkdir bench/corpus/<name>` and put a small repository in it. Under ~4 KB.
-   Every file should be a claim or a trap, never sample code.
+   Every file should be a claim or a trap, never sample code. Name a manifest
+   that pins a dependency `package.json.fixture`: it loses the suffix when the
+   bench runs, and no dependency scanner reads it as a manifest of this repository.
 2. Write `expected.json` (schema below).
 3. `pnpm bench --only <name>`, and read what it says before believing it.
 
