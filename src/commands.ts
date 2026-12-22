@@ -4,7 +4,7 @@
 // bookkeeping: it is what lets the pipeline be driven by a person, by a shell
 // script, by an agent, or by all three in turn — and what makes `--backend
 // manual` a first-class path rather than a fallback.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Inventory, Site } from './types'
 import { plan as buildPlan, type Group, type Plan } from './plan'
@@ -163,6 +163,11 @@ export function cmdPlan(out: string, mode: Plan['mode']): { plan: Plan; batches:
   })
 
   mkdirSync(dirs.batches, { recursive: true })
+  // A shorter plan must not leave a batch of the last one behind: it would be
+  // translated again, and its groups written twice.
+  for (const file of readdirSync(dirs.batches)) {
+    if (file.endsWith('.batch.json')) rmSync(join(dirs.batches, file))
+  }
   for (const batch of batches) {
     writeJson(join(dirs.batches, `${batch.batchId}.batch.json`), batch)
   }

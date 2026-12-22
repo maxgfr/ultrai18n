@@ -2,7 +2,7 @@
 
 // src/cli.ts
 import { mkdirSync as mkdirSync10, writeFileSync as writeFileSync12 } from "fs";
-import { join as join46, resolve as resolve14 } from "path";
+import { join as join45, resolve as resolve14 } from "path";
 
 // src/version.ts
 var VERSION = "1.4.6";
@@ -824,21 +824,21 @@ function isUtf8(buf) {
   }
 }
 function buildCharToByte(text) {
-  const table = new Int32Array(text.length + 1);
+  const table2 = new Int32Array(text.length + 1);
   let byte = 0;
   for (let i2 = 0; i2 < text.length; i2++) {
-    table[i2] = byte;
+    table2[i2] = byte;
     const code = text.charCodeAt(i2);
     if (code < 128) byte += 1;
     else if (code < 2048) byte += 2;
     else if (code >= 55296 && code <= 56319 && i2 + 1 < text.length) {
-      table[i2 + 1] = byte;
+      table2[i2 + 1] = byte;
       byte += 4;
       i2++;
     } else byte += 3;
   }
-  table[text.length] = byte;
-  return table;
+  table2[text.length] = byte;
+  return table2;
 }
 function buildLineStarts(text) {
   const starts = [0];
@@ -1027,8 +1027,8 @@ function installedSkills(root) {
   }
   const skills = lock && typeof lock === "object" ? lock.skills : void 0;
   if (!skills || typeof skills !== "object" || Array.isArray(skills)) return NO_SKILLS;
-  const names = Object.keys(skills).filter((n) => n !== "." && n !== ".." && n !== "" && !/[/\\]/.test(n));
-  return names.length ? new Set(names) : NO_SKILLS;
+  const names2 = Object.keys(skills).filter((n) => n !== "." && n !== ".." && n !== "" && !/[/\\]/.test(n));
+  return names2.length ? new Set(names2) : NO_SKILLS;
 }
 function isInstalledSkillPath(rel2, skills) {
   if (!skills.size || !rel2.startsWith(".")) return false;
@@ -1810,7 +1810,7 @@ function proseOf(line2) {
   ).replace(/^\|(?:\s+|$)/, "").replace(FILE_TAG, "");
 }
 function fileSummary(ext, content) {
-  const hash = HASH_COMMENT.has(ext);
+  const hash2 = HASH_COMMENT.has(ext);
   const dash = DASH_COMMENT.has(ext);
   const openers2 = BLOCK_OPENERS.filter(
     ([open]) => open === "/*" || open === "<!--" && MARKUP.has(ext) || open === "--[[" && ext === ".lua" || open === "{-" && ext === ".hs" || open.length === 3 && DOCSTRING.has(ext)
@@ -1838,7 +1838,7 @@ function fileSummary(ext, content) {
       if (summary) return summary;
       continue;
     }
-    const lineComment = line2.startsWith("//") || hash && line2.startsWith("#") && !(n === 0 && line2.startsWith("#!")) || dash && line2.startsWith("--") && !line2.startsWith("--[[");
+    const lineComment = line2.startsWith("//") || hash2 && line2.startsWith("#") && !(n === 0 && line2.startsWith("#!")) || dash && line2.startsWith("--") && !line2.startsWith("--[[");
     if (lineComment) {
       block.push(line2);
       continue;
@@ -2801,8 +2801,8 @@ function extractImports(ext, content) {
       if (m[1] && m.index > firstType) continue;
       const clause = m[2].trim().replace(/^(?:function|const)\s+/, "");
       const group = /^\\?([\w\\]*?)\\?\s*\{([^}]*)\}$/.exec(clause);
-      const names = group ? group[2].split(",").map((p) => `${group[1]}\\${p.trim()}`) : clause.split(",");
-      for (const raw of names) {
+      const names2 = group ? group[2].split(",").map((p) => `${group[1]}\\${p.trim()}`) : clause.split(",");
+      for (const raw of names2) {
         const name2 = raw.trim().replace(/\\(?:function|const)\s+/, "\\").replace(/\s+as\s+\w+$/, "").replace(/^\\/, "");
         if (PHP_USE_NAME.test(name2)) hard(name2);
       }
@@ -9189,7 +9189,7 @@ function underMainGuard(node) {
   return false;
 }
 function pythonAll(root) {
-  const names = /* @__PURE__ */ new Set();
+  const names2 = /* @__PURE__ */ new Set();
   let declared = false;
   const literal2 = (n) => {
     if (n?.type !== "string" || n.namedChildren.some((c2) => c2.type === "interpolation")) return void 0;
@@ -9232,11 +9232,11 @@ function pythonAll(root) {
       if (stmt.type !== "expression_statement") continue;
       const values = added(stmt);
       if (values === void 0) return false;
-      for (const v of values) names.add(v);
+      for (const v of values) names2.add(v);
     }
     return true;
   };
-  return visit(root) && declared ? names : void 0;
+  return visit(root) && declared ? names2 : void 0;
 }
 function typedefTag(node) {
   if (node.type !== "type_definition") return [];
@@ -9269,9 +9269,9 @@ function luaMember(target) {
   if (!target) return void 0;
   if (target.type === "identifier") return { name: target.text };
   if (target.type !== "dot_index_expression" && target.type !== "method_index_expression") return void 0;
-  const table = target.childForFieldName("table");
+  const table2 = target.childForFieldName("table");
   const field = target.childForFieldName("field") ?? target.childForFieldName("method");
-  return table && field && /^[\w.]+$/.test(table.text) ? { name: field.text, table: table.text } : void 0;
+  return table2 && field && /^[\w.]+$/.test(table2.text) ? { name: field.text, table: table2.text } : void 0;
 }
 function rubyFactoryKind(node) {
   if (node.childForFieldName("left")?.type !== "constant") return void 0;
@@ -9637,19 +9637,19 @@ var init_specs = __esm({
           const assign = node.namedChildren[0];
           if (!assign || assign.type !== "assignment") return [];
           if (underMainGuard(node)) return [];
-          const names = [];
+          const names2 = [];
           for (let a = assign; a?.type === "assignment"; a = a.childForFieldName("right")) {
             const left = a.childForFieldName("left");
-            if (left?.type === "identifier") names.push(left.text);
+            if (left?.type === "identifier") names2.push(left.text);
             else if (left && /^(pattern_list|tuple_pattern|list_pattern)$/.test(left.type)) {
               for (const t of left.namedChildren) {
                 const bound = t.type === "list_splat_pattern" ? t.namedChildren[0] : t;
-                if (bound?.type === "identifier") names.push(bound.text);
+                if (bound?.type === "identifier") names2.push(bound.text);
               }
             }
           }
           const kind = ctx.ownerKind === "class" ? "field" : "const";
-          return names.map((name2) => ({ name: name2, kind }));
+          return names2.map((name2) => ({ name: name2, kind }));
         }
       },
       go: {
@@ -10933,9 +10933,9 @@ function extractAst(rel2, ext, content, opts = {}) {
     const scopeKey = (at) => at.parentPath ?? at.parent ?? "";
     const exportName = (name2, ctx) => {
       const key2 = scopeKey(ctx);
-      let names = exportedNames.get(key2);
-      if (!names) exportedNames.set(key2, names = /* @__PURE__ */ new Set());
-      names.add(name2);
+      let names2 = exportedNames.get(key2);
+      if (!names2) exportedNames.set(key2, names2 = /* @__PURE__ */ new Set());
+      names2.add(name2);
     };
     const emit2 = (s) => {
       if (symbols.length < maxSymbols) symbols.push(s);
@@ -11925,13 +11925,13 @@ function countLines2(s) {
   for (let i2 = 0; i2 < s.length; i2++) if (s.charCodeAt(i2) === 10) n++;
   return s.charCodeAt(s.length - 1) === 10 ? n : n + 1;
 }
-function buildCodeRecord(rel2, ext, size, content, hash, lang, opts = {}) {
+function buildCodeRecord(rel2, ext, size, content, hash2, lang, opts = {}) {
   const record2 = {
     rel: rel2,
     ext,
     size,
     lines: countLines2(content),
-    hash,
+    hash: hash2,
     kind: "code",
     lang,
     headings: [],
@@ -12098,8 +12098,8 @@ function scanRepo(root, opts = {}) {
       continue;
     }
     const content = read2?.text;
-    const hash = preUsable ? preUsable.hash : sha1(content);
-    if (cached && cached.hash === hash) {
+    const hash2 = preUsable ? preUsable.hash : sha1(content);
+    if (cached && cached.hash === hash2) {
       files.push(cached.record.size === f.size ? cached.record : { ...cached.record, size: f.size });
       if (kind === "doc" && content) docText.set(f.rel, content);
       if (cached.size !== f.size || cached.mtimeMs !== f.mtimeMs) cacheDirty = true;
@@ -12111,12 +12111,12 @@ function scanRepo(root, opts = {}) {
       files.push(preUsable.record);
       continue;
     }
-    const record2 = kind === "code" ? buildCodeRecord(f.rel, f.ext, f.size, content, hash, lang, opts) : {
+    const record2 = kind === "code" ? buildCodeRecord(f.rel, f.ext, f.size, content, hash2, lang, opts) : {
       rel: f.rel,
       ext: f.ext,
       size: f.size,
       lines: countLines2(content),
-      hash,
+      hash: hash2,
       kind,
       lang,
       headings: [],
@@ -12425,15 +12425,15 @@ async function runExtractWorker(input, post) {
     const read2 = readTextEx(job.abs);
     if (!read2.ok) continue;
     const content = read2.text;
-    const hash = sha1(content);
-    if (hash === job.cachedHash) {
-      records.push({ rel: job.rel, size, mtimeMs, hash });
+    const hash2 = sha1(content);
+    if (hash2 === job.cachedHash) {
+      records.push({ rel: job.rel, size, mtimeMs, hash: hash2 });
       continue;
     }
-    const record2 = buildCodeRecord(job.rel, job.ext, size, content, hash, extToLang(job.ext), {
+    const record2 = buildCodeRecord(job.rel, job.ext, size, content, hash2, extToLang(job.ext), {
       maxCallsPerFile: input.maxCallsPerFile
     });
-    records.push({ rel: job.rel, size, mtimeMs, hash, record: record2 });
+    records.push({ rel: job.rel, size, mtimeMs, hash: hash2, record: record2 });
   }
   post({ ready, records });
 }
@@ -13151,9 +13151,9 @@ function parseCargoManifest(text, dir) {
     const m = /^(?:"([^"]*)"|'([^']*)')$/.exec(v);
     return m ? m[1] ?? m[2] : void 0;
   };
-  const entry2 = (table, name2) => {
-    let d = table.get(name2);
-    if (!d) table.set(name2, d = {});
+  const entry2 = (table2, name2) => {
+    let d = table2.get(name2);
+    if (!d) table2.set(name2, d = {});
     return d;
   };
   const setDep = (dep, key, value) => {
@@ -13186,15 +13186,15 @@ function parseCargoManifest(text, dir) {
     }
     const deps = /^(?:(workspace)\.|target\..+\.)?(?:dev-|build-)?dependencies(?:\.(.+))?$/.exec(section);
     if (!deps) continue;
-    const table = deps[1] ? out2.workspaceDeps : out2.deps;
+    const table2 = deps[1] ? out2.workspaceDeps : out2.deps;
     if (deps[2]) {
-      setDep(entry2(table, deps[2]), key, value);
+      setDep(entry2(table2, deps[2]), key, value);
       continue;
     }
     const dot = /^([\w-]+)\.(package|path|workspace)$/.exec(key);
-    if (dot) setDep(entry2(table, dot[1]), dot[2], value);
+    if (dot) setDep(entry2(table2, dot[1]), dot[2], value);
     else if (value.startsWith("{")) {
-      const dep = entry2(table, key);
+      const dep = entry2(table2, key);
       for (const m of value.matchAll(/\b(package|path|workspace)\s*=\s*("[^"]*"|'[^']*'|true|false)/g)) {
         setDep(dep, m[1], m[2]);
       }
@@ -14219,12 +14219,12 @@ var init_symbols_json = __esm({
 });
 function symbolRefReadings(ref2) {
   const out2 = [{ name: ref2 }];
-  const hash = ref2.lastIndexOf("#");
-  if (hash > 0 && hash < ref2.length - 1) out2.push(memberPath(ref2.slice(hash + 1), ref2.slice(0, hash)));
+  const hash2 = ref2.lastIndexOf("#");
+  if (hash2 > 0 && hash2 < ref2.length - 1) out2.push(memberPath(ref2.slice(hash2 + 1), ref2.slice(0, hash2)));
   for (let at = ref2.indexOf("@"); at !== -1; at = ref2.indexOf("@", at + 1)) {
     if (at > 0 && at < ref2.length - 1) out2.push({ name: ref2.slice(0, at), file: ref2.slice(at + 1) });
   }
-  if (hash < 0 && !ref2.includes("@")) {
+  if (hash2 < 0 && !ref2.includes("@")) {
     const member = memberPath(ref2);
     if (member.parent !== void 0) out2.push(member);
   }
@@ -14492,16 +14492,16 @@ function goImplementations(scan22) {
     if (!isInterface(iface)) continue;
     const want = methodSet(ikey, iface, /* @__PURE__ */ new Set());
     if (!want) continue;
-    const names = [...want.keys()].sort(byStr);
-    const internal = names.some((m) => !/^[A-Z]/.test(m));
-    const rarest = names.reduce((a, b) => (byMethod.get(b)?.size ?? 0) < (byMethod.get(a)?.size ?? 0) ? b : a);
+    const names2 = [...want.keys()].sort(byStr);
+    const internal = names2.some((m) => !/^[A-Z]/.test(m));
+    const rarest = names2.reduce((a, b) => (byMethod.get(b)?.size ?? 0) < (byMethod.get(a)?.size ?? 0) ? b : a);
     for (const tkey of [...byMethod.get(rarest) ?? []].sort(byStr)) {
       if (tkey === ikey) continue;
       const type = types.get(tkey);
       if (!type || isInterface(type)) continue;
       if (internal && dirOf(type.file) !== dirOf(iface.file)) continue;
       const have2 = methods.get(tkey);
-      const covers = names.every((m) => {
+      const covers = names2.every((m) => {
         if (!have2.has(m)) return false;
         const a = have2.get(m);
         const b = want.get(m);
@@ -16268,8 +16268,8 @@ function lookupCallerEntry(index2, ref2) {
   }
   return void 0;
 }
-function callerIndexForNames(scan22, names, opts = {}) {
-  return indexCallers(scan22, importPairsFor(scan22), opts.recall === true, new Set(names));
+function callerIndexForNames(scan22, names2, opts = {}) {
+  return indexCallers(scan22, importPairsFor(scan22), opts.recall === true, new Set(names2));
 }
 function refNames(ref2) {
   return [...new Set(symbolRefReadings(ref2).map((r) => r.name))];
@@ -16663,7 +16663,7 @@ function createCallBinder(scan22, pairs, opts = {}) {
     return parents;
   };
   const indexed = (rel2) => (byRel ??= new Map(scan22.files.map((f) => [f.rel, f]))).has(rel2);
-  const firstIndexed = (dir, names) => names.map((n) => dir ? `${dir}/${n}` : n).find(indexed);
+  const firstIndexed = (dir, names2) => names2.map((n) => dir ? `${dir}/${n}` : n).find(indexed);
   const crateRoot = (rel2, base) => {
     if (base === "lib.rs" || base === "main.rs") return true;
     const dir = dirOf(rel2);
@@ -17125,9 +17125,9 @@ function pickCandidate(callerRel, cands) {
   }
   return tied ? void 0 : best;
 }
-function addDef(table, name2, def) {
-  let families = table.get(name2);
-  if (!families) table.set(name2, families = /* @__PURE__ */ new Map());
+function addDef(table2, name2, def) {
+  let families = table2.get(name2);
+  if (!families) table2.set(name2, families = /* @__PURE__ */ new Map());
   for (const group2 of families.values()) if (group2.byFile.has(def.file)) return false;
   const family = familyOf(def.lang);
   let group = families.get(family);
@@ -20629,10 +20629,10 @@ function changeCoupling(dir, opts = {}) {
   const { log } = res;
   const indexed = opts.graph ? new Set(opts.graph.files.map((f) => f.rel)) : void 0;
   const rel2 = repoPaths(log);
-  const names = rel2.filter((p) => p !== void 0 && (!indexed || indexed.has(p))).sort(byStr);
-  const rankOf = new Map(names.map((name2, i2) => [name2, i2]));
+  const names2 = rel2.filter((p) => p !== void 0 && (!indexed || indexed.has(p))).sort(byStr);
+  const rankOf = new Map(names2.map((name2, i2) => [name2, i2]));
   const rank = rel2.map((p) => p === void 0 ? -1 : rankOf.get(p) ?? -1);
-  const m = names.length;
+  const m = names2.length;
   const totals = new Int32Array(m);
   const pairs = /* @__PURE__ */ new Map();
   const seen = new Int32Array(log.paths.length).fill(-1);
@@ -20676,13 +20676,13 @@ function changeCoupling(dir, opts = {}) {
     if (opts.hidden && isLinked) continue;
     const lo = Math.floor(key / m);
     const hi = key - lo * m;
-    if (stem(names[lo]) === stem(names[hi])) continue;
+    if (stem(names2[lo]) === stem(names2[hi])) continue;
     const totalA = totals[lo];
     const totalB = totals[hi];
     const n = Math.min(totalA, totalB);
     out2.push({
-      a: names[lo],
-      b: names[hi],
+      a: names2[lo],
+      b: names2[hi],
       together,
       totalA,
       totalB,
@@ -22409,13 +22409,13 @@ function referencedElsewhere(scan22, candidates, relations) {
   const wanted = /* @__PURE__ */ new Map();
   for (const s of candidates) {
     const family = familyOf(s.lang);
-    let names = wanted.get(family);
-    if (!names) wanted.set(family, names = /* @__PURE__ */ new Map());
-    if (!names.has(s.name)) names.set(s.name, []);
+    let names2 = wanted.get(family);
+    if (!names2) wanted.set(family, names2 = /* @__PURE__ */ new Map());
+    if (!names2.has(s.name)) names2.set(s.name, []);
   }
-  const note = (names, name2, rel2) => {
+  const note = (names2, name2, rel2) => {
     if (name2 === void 0) return;
-    const files = names?.get(name2);
+    const files = names2?.get(name2);
     if (files && files.length < 2 && files[files.length - 1] !== rel2) files.push(rel2);
   };
   const langOf = /* @__PURE__ */ new Map();
@@ -22424,20 +22424,20 @@ function referencedElsewhere(scan22, candidates, relations) {
     if (f.kind !== "code") continue;
     langOf.set(f.rel, f.lang);
     const family = familyOf(f.lang);
-    const names = wanted.get(family);
-    if (!names) continue;
+    const names2 = wanted.get(family);
+    if (!names2) continue;
     if (f.idents === void 0) identBlind.add(family);
-    for (const id of f.idents ?? []) note(names, id, f.rel);
+    for (const id of f.idents ?? []) note(names2, id, f.rel);
     for (const c2 of f.calls ?? []) {
-      note(names, c2.name, f.rel);
-      note(names, c2.receiver, f.rel);
+      note(names2, c2.name, f.rel);
+      note(names2, c2.receiver, f.rel);
     }
-    for (const n of f.importedNames ?? []) note(names, n, f.rel);
+    for (const n of f.importedNames ?? []) note(names2, n, f.rel);
     for (const a of f.importAliases ?? []) {
-      note(names, a.name, f.rel);
-      note(names, a.local, f.rel);
+      note(names2, a.name, f.rel);
+      note(names2, a.local, f.rel);
     }
-    for (const r of f.relations ?? []) note(names, r.to, "");
+    for (const r of f.relations ?? []) note(names2, r.to, "");
   }
   for (const r of relations) note(wanted.get(familyOf(langOf.get(r.toFile) ?? "")), r.to, "");
   const docRefs = symbolRefsFor(scan22);
@@ -22449,20 +22449,20 @@ function referencedElsewhere(scan22, candidates, relations) {
   for (const s of candidates) {
     const family = familyOf(s.lang);
     if (seenBy(s) || IDENT_VISIBLE.test(s.name) && !identBlind.has(family)) continue;
-    let names = blind.get(family);
-    if (!names) blind.set(family, names = /* @__PURE__ */ new Set());
-    names.add(s.name);
+    let names2 = blind.get(family);
+    if (!names2) blind.set(family, names2 = /* @__PURE__ */ new Set());
+    names2.add(s.name);
   }
   if (blind.size) {
     for (const f of scan22.files) {
       if (f.kind !== "code") continue;
       const family = familyOf(f.lang);
-      const names = blind.get(family);
-      if (!names) continue;
+      const names2 = blind.get(family);
+      if (!names2) continue;
       const text = readText(join23(scan22.root, f.rel));
       const token = family === "js" ? /[A-Za-z_$][\w$]*/g : /[A-Za-z_]\w*/g;
       const found = /* @__PURE__ */ new Set();
-      for (const m of text.match(token) ?? []) if (names.has(m)) found.add(m);
+      for (const m of text.match(token) ?? []) if (names2.has(m)) found.add(m);
       for (const name2 of found) note(wanted.get(family), name2, f.rel);
     }
   }
@@ -22475,11 +22475,11 @@ function referencedElsewhere(scan22, candidates, relations) {
     unseen.set(s.file, list);
   }
   for (const [rel2, list] of unseen) {
-    const names = new Set(list.map((s) => s.name));
+    const names2 = new Set(list.map((s) => s.name));
     const token = familyOf(list[0].lang) === "js" ? /[A-Za-z_$][\w$]*/g : /[A-Za-z_]\w*/g;
     const linesOf = /* @__PURE__ */ new Map();
     codeOnly(readText(join23(scan22.root, rel2)), list[0].lang).split("\n").forEach((text, i2) => {
-      for (const m of text.match(token) ?? []) if (names.has(m)) (linesOf.get(m) ?? linesOf.set(m, []).get(m)).push(i2 + 1);
+      for (const m of text.match(token) ?? []) if (names2.has(m)) (linesOf.get(m) ?? linesOf.set(m, []).get(m)).push(i2 + 1);
     });
     for (const s of list) {
       const end = s.endLine ?? s.line;
@@ -22501,8 +22501,8 @@ function publicRoots(scan22, pairs, relations) {
   const visited = /* @__PURE__ */ new Set();
   for (let depth = 0; depth < 5 && frontier.length; depth++) {
     const next = [];
-    for (const { rel: rel2, names } of frontier) {
-      const key = `${rel2}${SEP4}${names ? [...names].sort(byStr).join(",") : "*"}`;
+    for (const { rel: rel2, names: names2 } of frontier) {
+      const key = `${rel2}${SEP4}${names2 ? [...names2].sort(byStr).join(",") : "*"}`;
       if (visited.has(key)) continue;
       visited.add(key);
       const f = byRel.get(rel2);
@@ -22510,12 +22510,12 @@ function publicRoots(scan22, pairs, relations) {
       const onward = /* @__PURE__ */ new Set();
       for (const s of f.symbols) {
         if (s.kind === "reexport") {
-          if (!names || names.has(s.name)) onward.add(s.name);
+          if (!names2 || names2.has(s.name)) onward.add(s.name);
         } else if (s.kind === "reexport-all") {
           const spec = /^\* \((.+)\)$/.exec(s.name)?.[1];
           const r = spec === void 0 ? void 0 : resolveImport(rel2, f.ext, spec, ctx);
-          if (r?.kind === "resolved") next.push({ rel: r.target, ...names ? { names } : {} });
-        } else if (s.exported && s.kind !== "default" && (!names || names.has(s.name))) {
+          if (r?.kind === "resolved") next.push({ rel: r.target, ...names2 ? { names: names2 } : {} });
+        } else if (s.exported && s.kind !== "default" && (!names2 || names2.has(s.name))) {
           roots.add(`${s.name}${SEP4}${s.file}`);
         }
       }
@@ -24055,9 +24055,9 @@ function profileNames() {
   return ["all", ...Object.keys(TOOL_PROFILES).sort()];
 }
 function toolsInProfiles(spec) {
-  const names = spec.split(",").map((s) => s.trim()).filter(Boolean);
+  const names2 = spec.split(",").map((s) => s.trim()).filter(Boolean);
   const out2 = /* @__PURE__ */ new Set();
-  for (const name2 of names) {
+  for (const name2 of names2) {
     if (name2 === "all") return new Set(TOOLS.map((t) => t.name));
     const profile2 = Object.hasOwn(TOOL_PROFILES, name2) ? TOOL_PROFILES[name2] : void 0;
     if (!profile2) throw new Error(`unknown tool profile "${name2}" \u2014 one of: ${profileNames().join(", ")}`);
@@ -26754,7 +26754,7 @@ function categorize(rel2, ext) {
   const lower = rel2.toLowerCase();
   const base = basename3(lower);
   const segments = lower.split("/");
-  const inDir = (names) => names.some((n) => segments.includes(n));
+  const inDir = (names2) => names2.some((n) => segments.includes(n));
   if (inDir(I18N_DIRS) && I18N_EXTS.has(ext)) return "i18n";
   if (ext === ".prisma" || ext === ".sql" || ext === ".graphql" || ext === ".gql" || base.startsWith("schema.") || base === "models.py" || inDir(SCHEMA_DIRS)) {
     return "schema";
@@ -29375,6 +29375,7 @@ var TEXT_BEARING_BINARY_EXT = /* @__PURE__ */ new Set([
   ".sqlite3",
   ".db"
 ]);
+var RUN_DIR = /^(?:.*\/)?\.ultrai18n(?=\/)/;
 function walk2(root, opts = {}) {
   const skipped = [], skippedDirs = [];
   const result = walk(root, { ...opts, binaryExtensions: BINARY_EXT2, onSkip: ({ directory, ...entry2 }) => {
@@ -29383,7 +29384,15 @@ function walk2(root, opts = {}) {
     (directory ? skippedDirs : skipped).push(record2);
   } });
   const compare = (a, b) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0;
-  return { files: result.files.sort(compare), capped: result.capped, skipped: skipped.sort(compare), skippedDirs: skippedDirs.sort(compare) };
+  const files = [];
+  const runDirs = /* @__PURE__ */ new Set();
+  for (const file of result.files) {
+    const own = RUN_DIR.exec(file.rel)?.[0];
+    if (own === void 0) files.push(file);
+    else runDirs.add(own);
+  }
+  for (const rel2 of runDirs) skippedDirs.push({ rel: rel2, reason: "own-run-files" });
+  return { files: files.sort(compare), capped: result.capped, skipped: skipped.sort(compare), skippedDirs: skippedDirs.sort(compare) };
 }
 
 // src/census.ts
@@ -35653,6 +35662,8 @@ function extractHtml(file, text, map, range) {
       }
       extractAttributes(tagBody, lt + 1, tag);
       const selfClosing = tagBody.trimEnd().endsWith("/");
+      const around = openStack[openStack.length - 1];
+      if (tag === "item" && around?.tag === "string-array") around.index = (around.index ?? 0) + 1;
       if (!selfClosing) openStack.push({ tag, attrs: allAttributes(tagBody), pendingKey: null, index: 0 });
     }
     i2 = gt + 1;
@@ -35743,9 +35754,14 @@ function extractHtml(file, text, map, range) {
     if (docKind === "qt" && top?.tag === "numerusform") {
       return `message[${Math.max(0, messageOrdinal)}]/numerusform[${numerusOrdinal}]`;
     }
+    const string2 = openStack[0]?.tag === "resources" ? openStack[1] : void 0;
+    if (string2?.tag === "string" && string2.attrs.name) return `string[${string2.attrs.name}]`;
     const parent = openStack[openStack.length - 2];
     if (!top || !parent) return null;
     if (top.tag !== "item") return null;
+    if (parent.tag === "string-array" && parent.attrs.name) {
+      return `string-array[${parent.attrs.name}]/item[${parent.index - 1}]`;
+    }
     const quantity = top.attrs.quantity;
     const owner2 = parent.attrs.name;
     if (!quantity || !owner2) return null;
@@ -35910,12 +35926,12 @@ function extractMarkdown2(file, text, map, range) {
       }
       continue;
     }
-    const table = TABLE_ROW.exec(line2);
-    if (table && !TABLE_SEP.test(table[1])) {
+    const table2 = TABLE_ROW.exec(line2);
+    if (table2 && !TABLE_SEP.test(table2[1])) {
       flush();
       let cursor = start2 + line2.indexOf("|") + 1;
       let cell = 0;
-      for (const part of table[1].split("|")) {
+      for (const part of table2[1].split("|")) {
         const trimmedStart = part.length - part.trimStart().length;
         const body3 = part.trim();
         if (hasProse2(body3)) {
@@ -36314,10 +36330,10 @@ function extractToml(file, text, map) {
       }
       continue;
     }
-    const table = TABLE.exec(body2);
-    if (table) {
-      const isArray = table[1] === "[";
-      const path2 = splitDotted(table[2]);
+    const table2 = TABLE.exec(body2);
+    if (table2) {
+      const isArray = table2[1] === "[";
+      const path2 = splitDotted(table2[2]);
       if (isArray) {
         const key = path2.join("\0");
         const n = arrayCounts.get(key) ?? 0;
@@ -36578,9 +36594,6 @@ function encodeCatalog(text, format) {
     else out2 += ch;
   }
   return out2;
-}
-function catalogPlaceholders(text) {
-  return (text.match(/%%|%(?:\d+\$)?[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjtq])?[@diuoxXfFeEgGaAcCsSpn]|\{\d+(?:,[^{}]*)?\}/g) ?? []).sort();
 }
 function extractCatalog(file, text, map, format) {
   const sites = [], keys = /* @__PURE__ */ new Set();
@@ -38473,6 +38486,53 @@ function isCognate(value) {
   return COGNATES.has(value.normalize("NFC").trim().toLowerCase());
 }
 
+// src/locale.ts
+var TAG = "([a-z]{2,3}(?:[-_][A-Z][a-z]{3})?(?:[-_](?:[A-Z]{2}|\\d{3}))?)";
+var PATTERNS = [
+  new RegExp(`(?:^|/)(?:locales?|i18n|langs?|translations|messages)/${TAG}/`),
+  new RegExp(`(?:^|/)(?:locales?|i18n|langs?|translations|messages)/${TAG}\\.`),
+  new RegExp(`(?:^|/)_locales/${TAG}/`),
+  /(?:^|\/)res\/values-([a-z]{2,3}(?:-r[A-Z]{2})?)\//,
+  new RegExp(`(?:^|/)${TAG}\\.lproj/`)
+];
+var DATA_FILE = /\.(?:jsonc?|ya?ml|arb|ftl|pot?|properties|strings|toml)$/;
+var NOT_A_LOCALE = /* @__PURE__ */ new Set(["new", "run", "nav", "mac", "src"]);
+function catalogPath(file) {
+  for (const re of PATTERNS) {
+    const m = re.exec(file);
+    if (!m) continue;
+    const written = m[1];
+    const locale = written.replace(/-r([A-Z]{2})$/, "-$1").replace(/_/g, "-");
+    const language = languageOf2(locale);
+    if (language.length === 3) {
+      if (NOT_A_LOCALE.has(language) || !namesLanguage(language)) continue;
+      if (!DATA_FILE.test(file) && !/(?:^|\/)_?locales?\/$/.test(file.slice(0, m.index + m[0].indexOf(written)))) continue;
+    }
+    const at = m.index + m[0].indexOf(written);
+    return { locale, template: file.slice(0, at) + "*" + file.slice(at + written.length) };
+  }
+  return null;
+}
+function catalogKey(siteKey, locale) {
+  const key = siteKey.slice(siteKey.indexOf("#") + 1);
+  const root = /^\/([^/]+)(?=\/)/.exec(key);
+  return root && root[1].replace(/_/g, "-").toLowerCase() === locale.toLowerCase() ? key.slice(root[0].length) : key;
+}
+var names;
+function namesLanguage(code) {
+  names ??= new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+  return names.of(code) !== void 0;
+}
+function languageOf2(tag) {
+  return tag.split(/[-_]/)[0].toLowerCase();
+}
+function sameLocale(a, b) {
+  const x = a.replace(/_/g, "-").toLowerCase();
+  const y = b.replace(/_/g, "-").toLowerCase();
+  if (x === y) return true;
+  return languageOf2(x) === languageOf2(y) && (!x.includes("-") || !y.includes("-"));
+}
+
 // src/paths.ts
 var IGNORED_SEGMENTS = /* @__PURE__ */ new Set([
   "src",
@@ -38507,6 +38567,7 @@ var IGNORED_SEGMENTS = /* @__PURE__ */ new Set([
 function scanPaths(opts) {
   const findings = [];
   const seen = /* @__PURE__ */ new Set();
+  const from = languageOf2(opts.from);
   for (const file of opts.files) {
     for (const segment of segmentsOf(file)) {
       if (seen.has(`${file}\0${segment}`)) continue;
@@ -38515,9 +38576,9 @@ function scanPaths(opts) {
       if (words.every((w) => IGNORED_SEGMENTS.has(w) || opts.identifiers.has(w))) continue;
       const probe2 = words.join(" ");
       if (probe2.replace(/\s/g, "").length < 5) continue;
-      const named = words.map(pathWordLanguage).find((l) => l === opts.from);
-      const guess = detect(probe2, { candidates: [opts.from, opts.to] });
-      const language = named ?? (guess.detected === opts.from && guess.confidence >= 0.6 ? guess.detected : null);
+      const named = words.map(pathWordLanguage).find((l) => l === from);
+      const guess = detect(probe2, { candidates: [from, languageOf2(opts.to)] });
+      const language = named ?? (guess.detected === from && guess.confidence >= 0.6 ? guess.detected : null);
       if (!language) continue;
       seen.add(`${file}\0${segment}`);
       findings.push({
@@ -39394,14 +39455,14 @@ function decide(raw, opts, rules, fileLocale2) {
   }
   const ruled = matches2.find((m) => !m.emit.hard);
   if (ruled) {
-    if (fileLocale2 && fileLocale2 !== opts.to && ruled.emit.verdict === "translate") {
+    if (fileLocale2 && !sameLocale(fileLocale2, opts.to) && ruled.emit.verdict === "translate") {
       return {
         surface: ruled.emit.surface,
         verdict: "do-not-translate",
         // Three cases, three names. The source's own bundle is the text
         // everything else is measured against; a third locale's is copy this
         // run has no opinion about.
-        reason: fileLocale2 === opts.from ? "source-locale-bundle" : "other-locale-bundle",
+        reason: opts.from && sameLocale(fileLocale2, opts.from) ? "source-locale-bundle" : "other-locale-bundle",
         confidence: "high",
         rule: ruled.rule.id,
         skipDetection: true
@@ -39477,20 +39538,21 @@ function decide(raw, opts, rules, fileLocale2) {
   }
   const tag = LOCALE_TAG.exec(value);
   if (tag && opts.from) {
-    if (tag[1] === opts.from) {
+    if (tag[1] === languageOf2(opts.from)) {
       return { surface: "locale.declaration", verdict: "locale-marker", confidence: "high", skipDetection: true };
     }
     return { surface: "locale.declaration", verdict: "do-not-translate", reason: "code-token", confidence: "medium", skipDetection: true };
   }
   const surface = surfaceFor(raw);
   const lang = detect(value, opts.from ? { candidates: candidatesFor(opts.from, opts.to) } : {});
-  if (lang.detected && lang.detected === opts.to && lang.confidence >= 0.7) {
+  const tellsApart = !opts.from || languageOf2(opts.from) !== languageOf2(opts.to);
+  if (tellsApart && lang.detected && lang.detected === languageOf2(opts.to) && lang.confidence >= 0.7) {
     return { surface, verdict: "do-not-translate", reason: "already-target-language", confidence: "medium" };
   }
   if (lang.detected === null && !isCognate(value)) {
     return { surface, verdict: "needs-judgment", reason: lang.bucket === "short" ? "short-string" : "ambiguous-role", confidence: "low" };
   }
-  if (lang.detected && opts.from && lang.detected === opts.from) {
+  if (lang.detected && opts.from && lang.detected === languageOf2(opts.from)) {
     return { surface, verdict: "translate", confidence: "high" };
   }
   return { surface, verdict: "needs-judgment", reason: "no-rule", confidence: "low" };
@@ -39557,7 +39619,7 @@ function surfaceFor(raw) {
   }
 }
 function candidatesFor(from, to) {
-  const set = /* @__PURE__ */ new Set([from, to, "en"]);
+  const set = /* @__PURE__ */ new Set([languageOf2(from), languageOf2(to), "en"]);
   return [...set];
 }
 
@@ -41266,17 +41328,17 @@ function evidenceFor(dialect, evidence) {
   const cites = factsFor(spec, evidence);
   return { applies: cites.length > 0, cites };
 }
-function factsFor(names, evidence) {
+function factsFor(names2, evidence) {
   const out2 = [];
-  for (const dep of names.dependency ?? []) {
+  for (const dep of names2.dependency ?? []) {
     const fact = evidence.dependencies.get(dep);
     if (fact) out2.push(fact);
   }
-  for (const imported of names.importOf ?? []) {
+  for (const imported of names2.importOf ?? []) {
     const fact = evidence.imports.get(imported);
     if (fact) out2.push(fact);
   }
-  for (const path of names.configFile ?? []) {
+  for (const path of names2.configFile ?? []) {
     if (evidence.files.has(path)) out2.push({ name: path, file: path, line: 1 });
   }
   return out2;
@@ -41705,7 +41767,7 @@ function pluralAdvisories(families) {
     out2.push({
       id: "plural-incomplete",
       file: broken[0].file,
-      message: `${broken.length} plural family(ies) do not have the forms their own locale requires. This is a live rendering bug rather than a missing translation: ${broken.slice(0, 3).map((f) => `${f.file}#${f.base} (${f.locale ?? "?"} needs ${f.ownRequired?.join(", ") ?? "?"}, has ${f.sourceCategories.join(", ")})`).join("; ")}.`,
+      message: `${broken.length} plural family(ies) do not have the forms their own locale requires. For the numbers those forms cover the runtime falls back, today, before any translation: ${broken.slice(0, 3).map((f) => `${f.file}#${f.base} (${f.locale ?? "?"} needs ${f.ownRequired?.join(", ") ?? "?"}, has ${f.sourceCategories.join(", ")})`).join("; ")}.`,
       sites: broken.flatMap((f) => f.sites).slice(0, 10)
     });
   }
@@ -42056,18 +42118,7 @@ function merge2(into, from) {
   for (const id of from.identifiers) into.identifiers.add(id);
 }
 function fileLocale(file) {
-  const patterns = [
-    /(?:^|\/)(?:locales?|i18n|lang|langs|translations|messages)\/([a-z]{2}(?:[-_][A-Z]{2})?)(?:\/|\.)/,
-    /(?:^|\/)_locales\/([a-z]{2}(?:[-_][A-Z]{2})?)\//,
-    /(?:^|\/)(?:locales?|i18n|lang|messages)\/([a-z]{2}(?:[-_][A-Z]{2})?)\.(?:json|ya?ml|arb|ftl|po|properties|strings)$/,
-    /(?:^|\/)res\/values-([a-z]{2})\//,
-    /(?:^|\/)([a-z]{2})\.lproj\//
-  ];
-  for (const re of patterns) {
-    const m = re.exec(file);
-    if (m) return m[1].split(/[-_]/)[0];
-  }
-  return null;
+  return catalogPath(file)?.locale ?? null;
 }
 function inferSourceLanguage(results, to) {
   const weights = /* @__PURE__ */ new Map();
@@ -42384,6 +42435,144 @@ function clip2(s, n = 64) {
   return flat.length > n ? JSON.stringify(flat.slice(0, n - 1) + "\u2026") : JSON.stringify(flat);
 }
 
+// src/placeholders.ts
+var NAMED = [
+  // i18next: `{{name}}`, `{{- name}}` unescaped, `{{when, DD/MM}}` formatted.
+  [/\{\{\s*-?\s*([\w$][\w.$-]*)\s*(?:,[^{}]*)?\}\}/g, (m) => `{{${m[1]}}}`],
+  [/\$t\(\s*([^),]+?)\s*(?:,[^)]*)?\)/g, (m) => `$t(${m[1]})`],
+  [/%\{\s*([\w.]+)\s*\}/g, (m) => `%{${m[1]}}`],
+  [/%\(([\w.]+)\)[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%(${m[1]})${m[2]}`],
+  [/%<([\w.]+)>[-+#0]*\d*(?:\.\d+)?([a-zA-Z])/g, (m) => `%<${m[1]}>${m[2]}`]
+];
+var PRINTF = /%%|(?<!\d)%(\d+\$)?([-+#0']*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjtq])?(?:[sd@f]|[iuoxXFeEgGaAcCSp](?![a-z])))/g;
+function placeholdersOf(text) {
+  const out2 = { named: /* @__PURE__ */ new Set(), numbered: [], ordered: [] };
+  let rest = text;
+  const icu = text.includes("{") ? scanIcu(text) : null;
+  const isIcu = icu !== null && icu.ok && icu.arguments.length > 0;
+  for (const [pattern, spell] of isIcu ? NAMED.slice(1) : NAMED) {
+    for (const m of rest.matchAll(pattern)) out2.named.add(spell(m));
+    rest = rest.replace(pattern, " ");
+  }
+  for (const m of rest.matchAll(PRINTF)) {
+    if (m[0] === "%%") continue;
+    if (m[1]) out2.numbered.push(m[0]);
+    else out2.ordered.push(m[0]);
+  }
+  out2.numbered.sort();
+  if (isIcu) {
+    for (const name2 of icu.placeholders) if (isName(name2)) out2.named.add(`{${name2}}`);
+    for (const a of icu.arguments) out2.named.add(`{${a.name}, ${a.type}}`);
+  } else {
+    for (const m of rest.matchAll(/\{\s*([\w.$-]+)\s*(?:,[^{}]*)?\}/g)) {
+      if (isName(m[1])) out2.named.add(`{${m[1]}}`);
+    }
+  }
+  return out2;
+}
+function isName(name2) {
+  return /^[\w.$-]+$/.test(name2) && !/^\d+$/.test(name2);
+}
+function placeholderProblems(source, translation) {
+  const want = placeholdersOf(source);
+  const got = placeholdersOf(translation);
+  const out2 = [];
+  for (const name2 of want.named) if (!got.named.has(name2)) out2.push(`placeholder ${name2} was dropped or renamed`);
+  for (const name2 of got.named) if (!want.named.has(name2)) out2.push(`placeholder ${name2} was invented`);
+  const wantNumbered = new Set(want.numbered);
+  const gotNumbered = new Set(got.numbered);
+  for (const t of wantNumbered) if (!gotNumbered.has(t)) out2.push(`placeholder ${t} was dropped or changed`);
+  for (const t of gotNumbered) if (!wantNumbered.has(t)) out2.push(`placeholder ${t} was invented`);
+  if (want.ordered.join(" ") !== got.ordered.join(" ")) {
+    out2.push(
+      `format tokens changed: the source has ${want.ordered.join(" ") || "none"} and the translation has ${got.ordered.join(" ") || "none"}, and unnumbered tokens are filled in order`
+    );
+  }
+  return [...out2, ...selectorProblems(source, translation)];
+}
+function selectorProblems(source, translation) {
+  const out2 = [];
+  const want = scanIcu(source);
+  const got = scanIcu(translation);
+  if (!want.ok || !got.ok) return out2;
+  const keys = /* @__PURE__ */ new Map();
+  for (const a of want.arguments) {
+    if (a.type !== "select") continue;
+    const known = keys.get(a.name) ?? /* @__PURE__ */ new Set();
+    for (const b of a.branches) known.add(b.selector);
+    keys.set(a.name, known);
+  }
+  for (const a of got.arguments) {
+    const present = new Set(a.branches.map((b) => b.selector));
+    if (a.type !== "select") continue;
+    const known = keys.get(a.name);
+    if (!known) continue;
+    for (const s of present) if (!known.has(s)) out2.push(`{${a.name}, select} has a ${s} key the source does not: keys are code, not words`);
+    for (const s of known) if (!present.has(s)) out2.push(`{${a.name}, select} lost its ${s} key`);
+  }
+  return [...out2, ...icuProblems(translation)];
+}
+function icuProblems(text) {
+  const scan3 = text.includes("{") ? scanIcu(text) : null;
+  if (!scan3?.ok) return [];
+  const out2 = [];
+  for (const a of scan3.arguments) {
+    if (!a.branches.some((b) => b.selector === "other")) {
+      out2.push(`{${a.name}, ${a.type}} has no "other" branch, which ICU requires`);
+    }
+    if (a.type === "select") continue;
+    for (const b of a.branches) {
+      if (b.category === null && !/^=\d+$/.test(b.selector)) {
+        out2.push(`{${a.name}, ${a.type}} has a ${b.selector} branch, which is not a plural category`);
+      }
+    }
+  }
+  return out2;
+}
+var TAG2 = /<(\/?)([A-Za-z0-9][\w.-]*)(?:\s[^<>]*)?(\/?)>/g;
+function tagsOf(text) {
+  const all = [...text.matchAll(TAG2)];
+  const closed = new Set(all.filter((m) => m[1]).map((m) => m[2]));
+  const out2 = /* @__PURE__ */ new Map();
+  for (const m of all) {
+    const name2 = m[2];
+    if (!/^\d+$/.test(name2) && !closed.has(name2) && !m[3] && name2 !== "br") continue;
+    const token = m[1] ? `</${name2}>` : `<${name2}>`;
+    out2.set(token, (out2.get(token) ?? 0) + 1);
+  }
+  return out2;
+}
+function tagProblems(source, translation, only) {
+  const want = tagsOf(source);
+  const got = tagsOf(translation);
+  const out2 = [];
+  for (const token of /* @__PURE__ */ new Set([...want.keys(), ...got.keys()])) {
+    if (only && !only.test(token)) continue;
+    const a = want.get(token) ?? 0;
+    const b = got.get(token) ?? 0;
+    if (a !== b) out2.push(`tag ${token} appears ${b} time(s), the source has ${a}`);
+  }
+  return out2;
+}
+var LOOSE = /\{\{[^{}]*\}\}|\$t\([^)]*\)|%\{[\w.]+\}|%\([\w.]+\)[a-zA-Z]|%<[\w.]+>[a-zA-Z]|\{\s*[\w.$-]+\s*(?:,[^{}]*)?\}|#/g;
+function tokensIn(text) {
+  const out2 = /* @__PURE__ */ new Set();
+  const icu = scanIcu(text);
+  if (icu.ok && icu.arguments.length) {
+    for (const name2 of icu.placeholders) out2.add(`{${name2}}`);
+    for (const a of icu.arguments) out2.add(`{${a.name}, ${a.type}}`);
+    if (text.includes("#")) out2.add("#");
+    return [...out2];
+  }
+  for (const m of text.matchAll(LOOSE)) out2.add(m[0]);
+  for (const m of text.replace(LOOSE, " ").matchAll(PRINTF)) if (m[0] !== "%%") out2.add(m[0]);
+  return [...out2];
+}
+function formatTokens(text) {
+  const p = placeholdersOf(text);
+  return [...p.numbered, ...(text.match(/\{\d+(?:,[^{}]*)?\}/g) ?? []).sort(), ...p.ordered];
+}
+
 // src/plan.ts
 function rulingFor(group, adjudications, byId, stale) {
   const members = [...group.sites, ...group.mirrors];
@@ -42418,7 +42607,10 @@ function plan(inv, opts = {}) {
   const tm = opts.tm ?? /* @__PURE__ */ new Map();
   const families = inv.plurals ?? [];
   const familySites = new Set(families.flatMap((f) => f.sites));
-  const translatable = inv.sites.filter((s) => s.verdict === "translate" && !familySites.has(s.id));
+  const translated = alreadyTranslated(inv);
+  const translatable = inv.sites.filter(
+    (s) => s.verdict === "translate" && !familySites.has(s.id) && !translated.has(s.id)
+  );
   const excluded = inv.sites.filter((s) => s.verdict === "do-not-translate");
   const CONFLICTING = /* @__PURE__ */ new Set([
     "identifier",
@@ -42481,7 +42673,7 @@ function plan(inv, opts = {}) {
   }
   const bySiteId = new Map(inv.sites.map((s) => [s.id, s]));
   const sourceForms = new Set(
-    families.filter((f) => inv.sourceLanguage !== null && f.locale === inv.sourceLanguage).map((f) => formsKey(Object.fromEntries(f.forms.map((x) => [x.category, x.value]))))
+    families.filter((f) => inv.sourceLanguage !== null && f.locale !== null && sameLocale(f.locale, inv.sourceLanguage)).map((f) => formsKey(Object.fromEntries(f.forms.map((x) => [x.category, x.value]))))
   );
   for (const family of families) {
     const group = pluralGroup(family, inv.targetLanguage, inv.sourceLanguage, sourceForms, bySiteId);
@@ -42514,6 +42706,26 @@ function plan(inv, opts = {}) {
     }
   };
 }
+function alreadyTranslated(inv) {
+  const out2 = /* @__PURE__ */ new Set();
+  const from = inv.sourceLanguage;
+  if (!from || languageOf2(from) === languageOf2(inv.targetLanguage)) return out2;
+  const source = /* @__PURE__ */ new Map();
+  const target = [];
+  for (const site3 of inv.sites) {
+    const at = catalogPath(site3.file);
+    if (!at) continue;
+    const key = `${at.template}\0${catalogKey(site3.siteKey, at.locale)}`;
+    if (sameLocale(at.locale, inv.targetLanguage)) target.push([site3, key]);
+    else if (sameLocale(at.locale, from)) source.set(key, site3.value);
+  }
+  for (const [site3, key] of target) {
+    const original = source.get(key);
+    if (original === void 0 || original === site3.value || !site3.value.trim()) continue;
+    if (site3.lang.detected !== languageOf2(from)) out2.add(site3.id);
+  }
+  return out2;
+}
 function formsKey(forms) {
   return JSON.stringify(Object.entries(forms).sort(([a], [b]) => a.localeCompare(b)));
 }
@@ -42530,8 +42742,8 @@ function pluralGroup(family, targetLang, sourceLang, sourceForms, bySiteId) {
   const forms = {};
   for (const [category, body2] of Object.entries(read2)) forms[category] = whole(body2);
   const exact = family.exact.map((e) => ({ selector: e.selector, value: whole(e.value) }));
-  const seeded = sourceForms.has(formsKey(read2)) || sites.some((s) => sourceLang !== null && s.lang?.detected === sourceLang);
-  const op = family.locale === targetLang && !seeded ? "complete" : "translate";
+  const seeded = sourceForms.has(formsKey(read2)) || sites.some((s) => sourceLang !== null && s.lang?.detected === languageOf2(sourceLang));
+  const op = family.locale !== null && sameLocale(family.locale, targetLang) && !seeded ? "complete" : "translate";
   const canonical = forms.other ?? family.forms[0]?.value ?? "";
   const group = {
     id: "g_" + family.id.slice(3, 15),
@@ -42562,13 +42774,8 @@ function pluralGroup(family, targetLang, sourceLang, sourceForms, bySiteId) {
   }
   return group;
 }
-var PLACEHOLDER2 = /\{\{\s*[\w.]+\s*\}\}|\{\d+\}|\{[\w.]+\}|%\{[\w.]+\}|%\d*\$?[sd@]|#/g;
 function placeholdersIn(values) {
-  const out2 = /* @__PURE__ */ new Set();
-  for (const value of values) {
-    for (const m of value.matchAll(PLACEHOLDER2)) out2.add(m[0]);
-  }
-  return [...out2].sort();
+  return [...new Set(values.flatMap(tokensIn))].sort();
 }
 function groupKey(site3) {
   const role = classOf(roleOf(site3));
@@ -42920,8 +43127,8 @@ function buildPatch(repo, site3, text, recover) {
   if (syntax === "strings" || syntax === "properties") {
     const read2 = readTextEx(join36(repo, site3.file));
     if (!read2.byteAddressable) throw new Error(`unsupported catalog write encoding: ${read2.encoding}; use UTF8 source files`);
-    if (JSON.stringify(catalogPlaceholders(site3.value)) !== JSON.stringify(catalogPlaceholders(text))) {
-      throw new Error("catalog placeholder multiset changed; preserve every format token");
+    if (JSON.stringify(formatTokens(site3.value)) !== JSON.stringify(formatTokens(text))) {
+      throw new Error("catalog placeholders changed; keep every format token, and the order of unnumbered ones");
     }
   }
   let start2 = site3.span.start;
@@ -43108,15 +43315,21 @@ function formatApply(r) {
   if (r.vcs?.bypassedBy) {
     lines.push(`  ! working tree was ${r.vcs.state} and the guard was bypassed by --${r.vcs.bypassedBy}`);
   }
+  const left = r.leftInSource ?? [];
+  if (left.length) {
+    lines.push("", `STILL IN THE SOURCE LANGUAGE (${left.length} planned group(s) have no accepted translation)`);
+    for (const g of left.slice(0, 10)) lines.push(`  ${g.at}  ${JSON.stringify(g.text.slice(0, 60))}`);
+    if (left.length > 10) lines.push(`  \u2026 ${left.length - 10} more, all in --json`);
+  }
   lines.push(
     "",
-    `VERDICT  ${r.ok ? "ok" : "fail"} \u2014 ${r.sites.applied}/${r.sites.total} applied, ${r.sites.refused} refused, ${r.files.written} file(s) ${r.write ? "written" : "would change"}`
+    `VERDICT  ${r.ok ? "ok" : "fail"} \u2014 ${r.sites.applied}/${r.sites.total} applied, ${r.sites.refused} refused, ${r.files.written} file(s) ${r.write ? "written" : "would change"}` + (left.length ? `, ${left.length} group(s) left untranslated` : "")
   );
   return lines.join("\n");
 }
 
 // src/commands.ts
-import { existsSync as existsSync20, mkdirSync as mkdirSync6, readFileSync as readFileSync30, readdirSync as readdirSync4, writeFileSync as writeFileSync8 } from "fs";
+import { existsSync as existsSync20, mkdirSync as mkdirSync6, readFileSync as readFileSync30, readdirSync as readdirSync4, rmSync as rmSync7, writeFileSync as writeFileSync8 } from "fs";
 import { join as join38 } from "path";
 
 // src/translate.ts
@@ -43146,6 +43359,9 @@ function validate(group, translation, opts = {}) {
     if (!want.has(index2)) {
       out2.push({ validator: "V1", severity: "reject", message: `placeholder {${index2}} was invented` });
     }
+  }
+  for (const message of [...placeholderProblems(source, translation), ...tagProblems(source, translation)]) {
+    out2.push({ validator: "V1", severity: "reject", message });
   }
   const wantBraces = braceSkeleton(source);
   const gotBraces = braceSkeleton(translation);
@@ -43251,13 +43467,15 @@ function validatePlural(forms, expected, sourcePlaceholders) {
     }
   }
   const allowed = new Set(sourcePlaceholders);
+  const kept = /* @__PURE__ */ new Set();
   for (const [category, text] of Object.entries(forms)) {
-    for (const m of text.matchAll(PLACEHOLDER3)) {
-      if (!allowed.has(m[0])) {
+    for (const token of tokensIn(text)) {
+      kept.add(token);
+      if (!allowed.has(token)) {
         out2.push({
           validator: "V9",
           severity: "reject",
-          message: `the ${category} form introduced ${m[0]}, which no source form has \u2014 nothing will substitute it`
+          message: `the ${category} form introduced ${token}, which no source form has \u2014 nothing will substitute it`
         });
       }
     }
@@ -43270,9 +43488,16 @@ function validatePlural(forms, expected, sourcePlaceholders) {
       }
     }
   }
+  for (const token of allowed) {
+    if (kept.has(token)) continue;
+    out2.push({
+      validator: "V9",
+      severity: "reject",
+      message: `no form keeps ${token}, so the value it stands for is never shown`
+    });
+  }
   return out2;
 }
-var PLACEHOLDER3 = /\{\{\s*[\w.]+\s*\}\}|\{\d+\}|\{[\w.]+\}|%\{[\w.]+\}|%\d*\$?[sd@]|#/g;
 
 // src/provider.ts
 import { existsSync as existsSync18, readFileSync as readFileSync28 } from "fs";
@@ -43492,10 +43717,19 @@ function foldResults(results, opts) {
         `batch ${result.batchId}: the result was computed against a different batch (digest ${result.batchDigest} \u2260 ${batch.batchDigest}) \u2014 re-run translate`
       );
     }
+    const orphaned = opts.batches !== void 0 && !batch;
     for (const item of result.items) {
       const group = byId.get(item.id);
-      if (!group) {
+      if (!group || orphaned) {
         report.unknown.push(item.id);
+        continue;
+      }
+      if (answered.has(item.id)) {
+        report.rejected.push({
+          groupId: item.id,
+          text: item.text ?? "",
+          violations: [{ validator: "V6", severity: "reject", message: "answered twice: keep one answer per item" }]
+        });
         continue;
       }
       answered.add(item.id);
@@ -43646,7 +43880,13 @@ a string cannot be translated without obeying it, return
 
 - Keep every \`{0}\`-style placeholder: the same set, in any order. Never drop,
   duplicate or invent one.
-- Never emit \`\${\`, a backtick, or \`{{\`.
+- The application's own placeholders are code too, copied letter for letter:
+  \`{{name}}\`, \`%{count}\`, \`%(total)s\`, \`%1$s\`, \`$t(key)\`, and tags such as
+  \`<1>\u2026</1>\` or \`<strong>\u2026</strong>\`. Unnumbered \`%s\` and \`%d\` stay in the
+  source's order.
+- In an ICU message, translate only the text inside the branches. Argument names,
+  \`select\`, \`plural\` and every key (\`female\`, \`other\`) stay as they are.
+- Never add \`\${\`, a backtick or a \`{{\` the source does not have.
 - Respect \`max\` as a hard character limit when it is present.
 - Use each glossary entry's \`tgt\` verbatim.
 - \`role\` sets the register:
@@ -43680,10 +43920,10 @@ These are plural FAMILIES. Answer with \`{id, forms: {...}}\` \u2014 never \`tex
   language, and \`complete\` when the family is already in the target language and
   is missing forms that language needs. For \`complete\`, keep the existing forms
   as they are written and supply only what is absent, in the same voice.
-- \`plural.placeholders\` lists every placeholder the source uses. You may use
-  any of them and you may leave one out \u2014 "One item" is better English than
-  "1 item" \u2014 but never invent one that is not in that list. \`#\` is the number
-  itself and is a placeholder like any other.
+- \`plural.placeholders\` lists every placeholder the source uses. One form may
+  leave the number out \u2014 "One item" is better English than "1 item" \u2014 but each
+  placeholder appears in at least one form, and none is invented. \`#\` is the
+  number itself and is a placeholder like any other.
 - Return no ICU syntax, no braces of your own, and no key names. You are writing
   the text of each form; the engine writes the syntax around it.
 
@@ -44008,6 +44248,9 @@ function cmdPlan(out2, mode) {
     glossary
   });
   mkdirSync6(dirs.batches, { recursive: true });
+  for (const file of readdirSync4(dirs.batches)) {
+    if (file.endsWith(".batch.json")) rmSync7(join38(dirs.batches, file));
+  }
   for (const batch of batches) {
     writeJson(join38(dirs.batches, `${batch.batchId}.batch.json`), batch);
   }
@@ -44282,6 +44525,12 @@ function cmdApply(repo, out2, flags2) {
     ...flags2.backup ? { backupDir: dirs.backup } : {},
     ...vcs ? { vcs } : {}
   });
+  const answered = /* @__PURE__ */ new Set([...translations.map((t) => t.id), ...insertions.map((i2) => i2.afterSiteId)]);
+  const sites = new Map(inventory.sites.map((s) => [s.id, s]));
+  report.leftInSource = p.groups.filter((g) => (g.status === "pending" || g.status === "memo") && !g.blocked && !g.sites.some((id) => answered.has(id))).map((g) => {
+    const at = sites.get(g.sites[0]);
+    return { groupId: g.id, at: at ? `${at.file}:${at.line}` : g.sites[0], text: g.text };
+  });
   writeJson(dirs.applyReport, report);
   return report;
 }
@@ -44443,11 +44692,14 @@ function check(opts) {
     gateCoherence(inventory, repo),
     gatePluralsClaimed(inventory, excused)
   ];
+  let baselined = 0;
   if (opts.baseline) {
     for (const gate of gates) {
+      const before = gate.findings.length;
       gate.findings = gate.findings.filter((f) => !opts.baseline.has(fingerprint(gate.id, f)));
       gate.count = gate.findings.length;
       gate.ok = gate.count === 0;
+      baselined += before - gate.count;
     }
   }
   const ok = gates.every((g) => g.ok);
@@ -44458,6 +44710,7 @@ function check(opts) {
     ok,
     gates,
     summary: tally2(inventory),
+    ...opts.baseline ? { baselined } : {},
     exitCode: ok ? 0 : 1
   };
 }
@@ -44528,9 +44781,9 @@ function gateUnadjudicated(inv, excused, strict = false) {
   return { id: "G3", name: "no-unadjudicated", ok: findings.length === 0, count: findings.length, findings };
 }
 function gateSourceLanguage(inv, excused, minConfidence) {
-  const from = inv.sourceLanguage;
+  const from = inv.sourceLanguage ? languageOf2(inv.sourceLanguage) : null;
   const findings = [];
-  if (from && from !== inv.targetLanguage) {
+  if (from && from !== languageOf2(inv.targetLanguage)) {
     for (const site3 of inv.sites) {
       if (site3.verdict !== "translate") continue;
       if (excused.has(site3.siteKey)) continue;
@@ -44609,8 +44862,7 @@ function gateCoherence(inv, repo) {
   const findings = [];
   for (const site3 of inv.sites) {
     if (site3.verdict !== "locale-marker") continue;
-    const declared = site3.value.split(/[-_]/)[0].toLowerCase();
-    if (declared && declared !== inv.targetLanguage) {
+    if (site3.value && !sameLocale(site3.value, inv.targetLanguage)) {
       findings.push({
         file: site3.file,
         line: site3.line,
@@ -44728,15 +44980,15 @@ function gateCoherence(inv, repo) {
       });
     }
   }
-  const from = inv.sourceLanguage;
-  if (from && from !== inv.targetLanguage) {
+  const from = inv.sourceLanguage ? languageOf2(inv.sourceLanguage) : null;
+  if (from && from !== languageOf2(inv.targetLanguage)) {
     for (const rel2 of ["CONTRIBUTING.md", "README.md", "docs/CONTRIBUTING.md"]) {
       const abs = join39(repo, rel2);
       if (!existsSync21(abs)) continue;
       const text = readFileSync31(abs, "utf8");
       const policy = /\b(commit messages|comments|documentation|everything in this repository|tout(?:e)? (?:le|la)? ?(?:dépôt|projet)|les commentaires|les messages de commit)\b[^.\n]{0,80}\b(français|french|anglais|english|español|spanish|deutsch|german)\b/i;
       const m = policy.exec(text);
-      if (m && namesLanguage(m[0], from)) {
+      if (m && namesLanguage2(m[0], from)) {
         findings.push({
           file: rel2,
           line: text.slice(0, m.index).split("\n").length,
@@ -44748,14 +45000,14 @@ function gateCoherence(inv, repo) {
   }
   return { id: "G6", name: "coherence", ok: findings.length === 0, count: findings.length, findings };
 }
-function namesLanguage(text, lang) {
-  const names = {
+function namesLanguage2(text, lang) {
+  const names2 = {
     fr: /français|french/i,
     en: /anglais|english/i,
     es: /español|spanish|espagnol/i,
     de: /deutsch|german|allemand/i
   };
-  return names[lang]?.test(text) ?? false;
+  return names2[lang]?.test(text) ?? false;
 }
 function tally2(inv) {
   const out2 = {};
@@ -44786,9 +45038,12 @@ function formatCheck(r) {
       lines.push(`   \u2026 and ${gate.findings.length - shown.length} more`);
     }
   }
+  if (r.gates.some((g) => !g.ok && (g.id === "G2" || g.id === "G3"))) {
+    lines.push("", "G2 and G3 list what no rule decides. Record what you ruled from the code in exceptions.json: `check --help`.");
+  }
   lines.push("");
   lines.push(
-    `VERDICT  ${r.ok ? "pass" : "fail"} \u2014 ` + Object.entries(r.summary).sort().map(([k, v]) => `${v} ${k}`).join(", ")
+    `VERDICT  ${r.ok ? "pass" : "fail"} \u2014 ` + Object.entries(r.summary).sort().map(([k, v]) => `${v} ${k}`).join(", ") + (r.baselined ? `; ${r.baselined} known finding(s) accepted by baseline.json` : "")
   );
   return lines.join("\n");
 }
@@ -45092,7 +45347,7 @@ function formatVerifyTodo(todo) {
 }
 
 // src/orchestrate.ts
-import { existsSync as existsSync24, mkdirSync as mkdirSync8, readFileSync as readFileSync33, rmSync as rmSync7, writeFileSync as writeFileSync10 } from "fs";
+import { existsSync as existsSync24, mkdirSync as mkdirSync8, readFileSync as readFileSync33, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
 import { join as join42 } from "path";
 
 // src/dialects.ts
@@ -45424,7 +45679,7 @@ function orchestrate(opts) {
   files.push(contractPath);
   const workflowPath = join42(dir, `${phase}.workflow.mjs`);
   if (opts.eco) {
-    rmSync7(workflowPath, { force: true });
+    rmSync8(workflowPath, { force: true });
   } else {
     writeFileSync10(workflowPath, workflowScript(phase, opts, status2, contract.role));
     files.push(workflowPath);
@@ -45731,33 +45986,35 @@ function countOf(value) {
 
 // src/sync.ts
 import { existsSync as existsSync25, readFileSync as readFileSync34 } from "fs";
-import "path";
-var HOLE2 = /\{(\d+)\}|\{\{(\w+)\}\}|%[sd@]|\{(\w+)\}/g;
-var PRINTF = /%[sd@]/g;
 function sync(opts) {
-  const sourceLocale = opts.sourceLocale ?? opts.inventory.targetLanguage;
   const state = readState(opts.statePath);
   const baselineOnly = state === null;
-  const byLocale = /* @__PURE__ */ new Map();
-  for (const site3 of opts.inventory.sites) {
-    const locale = fileLocale(site3.file);
-    if (!locale) continue;
-    if (site3.kind === "key") continue;
-    const key = site3.siteKey.split("#")[1] ?? site3.siteKey;
-    let map = byLocale.get(locale);
-    if (!map) {
-      map = /* @__PURE__ */ new Map();
-      byLocale.set(locale, map);
-    }
-    map.set(key, site3);
-  }
-  const source = byLocale.get(sourceLocale) ?? /* @__PURE__ */ new Map();
+  const { byLocale, unnamed } = readCatalogs(opts);
+  const sourceLocale = pickSource(opts, byLocale, unnamed.size > 0);
+  if (unnamed.size && !byLocale.has(sourceLocale)) byLocale.set(sourceLocale, unnamed);
+  const sourceCatalogs = byLocale.get(sourceLocale) ?? /* @__PURE__ */ new Map();
   const targets = [...byLocale.keys()].filter((l) => l !== sourceLocale).sort();
+  const manyCatalogs = sourceCatalogs.size > 1;
+  const source = flatten(sourceCatalogs, manyCatalogs);
+  const nextState = { schemaVersion: 1, sourceLocale, keys: {} };
+  for (const [key, site3] of source) nextState.keys[key] = { srcHash: hash(site3.value), locales: {} };
+  const moved = (key, locale, from, to) => {
+    const srcHash = hash(from);
+    const tgtHash = hash(to);
+    const record2 = state?.keys[key]?.locales[locale];
+    const answersTo = record2?.tgtHash === tgtHash ? record2.srcHashAtTranslation : srcHash;
+    const entry2 = nextState.keys[key] ??= { srcHash, locales: {} };
+    entry2.locales[locale] = { tgtHash, srcHashAtTranslation: answersTo };
+    return answersTo !== srcHash;
+  };
   const findings = [];
   const counts = {};
-  const sourceFamilies = familiesOf(source);
   for (const locale of targets) {
-    const target = byLocale.get(locale);
+    const catalogs = byLocale.get(locale);
+    const aligned = [...catalogs.keys()].some((t) => sourceCatalogs.has(t));
+    const source2 = flatten(sourceCatalogs, manyCatalogs && aligned);
+    const sourceFamilies = familiesOf(source2);
+    const target = flatten(catalogs, manyCatalogs && aligned);
     const tally3 = {
       missing: 0,
       stale: 0,
@@ -45783,6 +46040,7 @@ function sync(opts) {
         });
         continue;
       }
+      const stale = moved(`${base} (plural)`, locale, formsText(src), formsText(have2));
       const absent = (required ?? []).filter((c2) => !have2.has(c2));
       if (absent.length) {
         tally3["plural-incomplete"]++;
@@ -45795,19 +46053,55 @@ function sync(opts) {
         });
         continue;
       }
+      const lost = familyProblem(src, have2);
+      if (lost) {
+        tally3["arity-mismatch"]++;
+        findings.push({
+          key: base,
+          locale,
+          class: "arity-mismatch",
+          source: [...src.values()][0]?.value ?? "",
+          target: [...have2.values()][0]?.value ?? "",
+          detail: lost
+        });
+        continue;
+      }
+      if (stale) {
+        tally3.stale++;
+        findings.push({
+          key: base,
+          locale,
+          class: "stale",
+          source: [...src.values()][0]?.value ?? "",
+          detail: "a source form changed after these were translated \u2014 revise rather than retranslate"
+        });
+        continue;
+      }
       tally3.ok++;
     }
-    for (const [key, srcSite] of source) {
-      if (splitPluralKey(key)) continue;
+    for (const [key, srcSite] of source2) {
+      if (pluralKey(key)) continue;
       const tgtSite = target.get(key);
       if (!tgtSite) {
         tally3.missing++;
         findings.push({ key, locale, class: "missing", source: srcSite.value });
         continue;
       }
-      const srcHoles = holeSet(srcSite.value);
-      const tgtHoles = holeSet(tgtSite.value);
-      if (!sameSet(srcHoles, tgtHoles)) {
+      if (!tgtSite.value.trim() && srcSite.value.trim()) {
+        tally3.missing++;
+        findings.push({
+          key,
+          locale,
+          class: "missing",
+          source: srcSite.value,
+          target: tgtSite.value,
+          detail: "the key is there and its value is empty"
+        });
+        continue;
+      }
+      const stale = moved(key, locale, srcSite.value, tgtSite.value);
+      const broken2 = messageProblem(srcSite.value, tgtSite.value);
+      if (broken2) {
         tally3["arity-mismatch"]++;
         findings.push({
           key,
@@ -45815,12 +46109,11 @@ function sync(opts) {
           class: "arity-mismatch",
           source: srcSite.value,
           target: tgtSite.value,
-          detail: `source has ${[...srcHoles].join(", ") || "none"}; target has ${[...tgtHoles].join(", ") || "none"}`
+          detail: broken2
         });
         continue;
       }
-      const record2 = state?.keys[key]?.locales[locale];
-      if (record2 && record2.srcHashAtTranslation !== sha256(srcSite.value).slice(0, 16)) {
+      if (stale) {
         tally3.stale++;
         findings.push({
           key,
@@ -45833,8 +46126,7 @@ function sync(opts) {
         continue;
       }
       if (tgtSite.value === srcSite.value && new RegExp("\\p{L}{2,}", "u").test(srcSite.value)) {
-        const cognate = tgtSite.reason === "already-target-language" || tgtSite.lang.detected === null;
-        if (cognate) {
+        if (mayBeIdentical(tgtSite, sourceLocale, locale)) {
           tally3["identical-ok"]++;
         } else {
           tally3.untranslated++;
@@ -45845,8 +46137,8 @@ function sync(opts) {
       tally3.ok++;
     }
     for (const key of target.keys()) {
-      if (source.has(key)) continue;
-      const plural2 = splitPluralKey(key);
+      if (source2.has(key)) continue;
+      const plural2 = pluralKey(key);
       if (plural2 && sourceFamilies.has(plural2.base)) continue;
       tally3.orphan++;
       findings.push({
@@ -45862,6 +46154,7 @@ function sync(opts) {
   const broken = findings.filter(
     (f) => f.class === "arity-mismatch" || f.class === "plural-incomplete"
   ).length;
+  const problem = source.size === 0 ? `no catalog found for the source locale ${sourceLocale}` + (targets.length ? `; found ${targets.join(", ")} \u2014 name the source with --source-locale` : "") : targets.length === 0 ? `only ${sourceLocale} has a catalog, so there is nothing to compare it with` : void 0;
   return {
     sourceLocale,
     locales: targets,
@@ -45869,13 +46162,68 @@ function sync(opts) {
     byLocale: counts,
     findings: sortFindings(findings),
     baselineOnly,
-    ok: broken === 0
+    ...problem ? { problem } : {},
+    ok: broken === 0 && source.size > 0,
+    complete: !problem && !findings.some((f) => f.class !== "orphan"),
+    state: nextState
   };
+}
+function readCatalogs(opts) {
+  const byLocale = /* @__PURE__ */ new Map();
+  const unnamed = /* @__PURE__ */ new Map();
+  const wanted = opts.catalog ? compileGlobs([opts.catalog]) : null;
+  for (const site3 of opts.inventory.sites) {
+    if (site3.kind === "key") continue;
+    if (wanted && !wanted(site3.file)) continue;
+    const at = catalogPath(site3.file);
+    const android = at ? null : /^(|.*\/)res\/values\/(.+)$/.exec(site3.file);
+    if (!at && !android) continue;
+    const template = at ? at.template : `${android[1]}res/values-*/${android[2]}`;
+    let locale = unnamed;
+    if (at) {
+      if (!byLocale.has(at.locale)) byLocale.set(at.locale, /* @__PURE__ */ new Map());
+      locale = byLocale.get(at.locale);
+    }
+    if (!locale.has(template)) locale.set(template, /* @__PURE__ */ new Map());
+    locale.get(template).set(catalogKey(site3.siteKey, at?.locale ?? ""), site3);
+  }
+  const templates = /* @__PURE__ */ new Set([...unnamed.keys(), ...[...byLocale.values()].flatMap((m) => [...m.keys()])]);
+  for (const { file } of opts.inventory.census) {
+    if (wanted && !wanted(file)) continue;
+    const at = catalogPath(file);
+    if (!at || !templates.has(at.template)) continue;
+    const catalogs = byLocale.get(at.locale) ?? /* @__PURE__ */ new Map();
+    byLocale.set(at.locale, catalogs);
+    if (!catalogs.has(at.template)) catalogs.set(at.template, /* @__PURE__ */ new Map());
+  }
+  return { byLocale, unnamed };
+}
+function pickSource(opts, byLocale, hasUnnamed) {
+  const candidates = opts.sourceLocale ? [opts.sourceLocale] : [opts.inventory.sourceLanguage, opts.inventory.targetLanguage].filter((l) => !!l);
+  for (const wanted of candidates) {
+    const found = [...byLocale.keys()].sort();
+    const match = found.find((l) => l.toLowerCase() === wanted.replace(/_/g, "-").toLowerCase()) ?? found.find((l) => sameLocale(l, wanted));
+    if (match) return match;
+    if (hasUnnamed) return wanted;
+  }
+  return candidates[0] ?? opts.inventory.targetLanguage;
+}
+function flatten(catalogs, named) {
+  const out2 = /* @__PURE__ */ new Map();
+  for (const [template, keys] of catalogs) {
+    for (const [key, site3] of keys) out2.set(named ? `${template}#${key}` : key, site3);
+  }
+  return out2;
+}
+function pluralKey(key) {
+  const cut = key.startsWith("/") ? 0 : key.indexOf("#/") + 1;
+  const plural2 = splitPluralKey(key.slice(cut));
+  return plural2 && { base: key.slice(0, cut) + plural2.base, category: plural2.category };
 }
 function familiesOf(keys) {
   const out2 = /* @__PURE__ */ new Map();
   for (const [key, site3] of keys) {
-    const plural2 = splitPluralKey(key);
+    const plural2 = pluralKey(key);
     if (!plural2) continue;
     let family = out2.get(plural2.base);
     if (!family) {
@@ -45901,15 +46249,62 @@ function sortFindings(findings) {
     (a, b) => ORDER2.indexOf(a.class) - ORDER2.indexOf(b.class) || (a.locale < b.locale ? -1 : a.locale > b.locale ? 1 : 0) || (a.key < b.key ? -1 : 1)
   );
 }
-function holeSet(text) {
-  const icu = text.includes("{") ? renderedArguments(text) : /* @__PURE__ */ new Set();
-  if (icu === null) {
-    const out2 = /* @__PURE__ */ new Set();
-    for (const m of text.matchAll(HOLE2)) out2.add(m[0]);
-    return out2;
+function messageProblem(source, target) {
+  const a = holesOf(source);
+  const b = holesOf(target);
+  if (!sameSet(a, b)) {
+    return `source has ${[...a].join(", ") || "none"}; target has ${[...b].join(", ") || "none"}`;
   }
-  for (const m of text.matchAll(PRINTF)) icu.add(m[0]);
-  return icu;
+  const [x, y] = [placeholdersOf(source).ordered, placeholdersOf(target).ordered];
+  if (x.join() !== y.join()) {
+    return `source fills ${x.join(" ")} in that order; target has ${y.join(" ")}`;
+  }
+  return icuProblems(target)[0] ?? tagProblems(source, target, /^<\/?\d+>$/)[0] ?? null;
+}
+function holesOf(text) {
+  const p = placeholdersOf(text);
+  const out2 = new Set([...p.named].filter((n) => !/^\{[^{,]+, /.test(n)));
+  for (const t of [...p.numbered, ...p.ordered]) out2.add(t);
+  const icu = text.includes("{") && !text.includes("{{") ? renderedArguments(text) : null;
+  for (const name2 of icu ?? text.match(/\{\d+\}/g) ?? []) {
+    if (/^\{[\w.$-]+\}$/.test(name2)) out2.add(name2);
+  }
+  return out2;
+}
+function formsText(family) {
+  return JSON.stringify([...family].map(([c2, site3]) => [c2, site3.value]).sort());
+}
+function familyProblem(source, target) {
+  const union = (family) => new Set([...family.values()].flatMap((s) => [...holesOf(s.value)]));
+  const want = union(source);
+  for (const [category, site3] of target) {
+    for (const hole of holesOf(site3.value)) {
+      if (!want.has(hole)) return `the ${category} form has ${hole}, which no source form has`;
+    }
+  }
+  const got = union(target);
+  for (const hole of want) if (!got.has(hole)) return `no form keeps ${hole}`;
+  return null;
+}
+function mayBeIdentical(site3, from, to) {
+  if (languageOf2(from) === languageOf2(to)) return true;
+  if (site3.reason === "already-target-language" || site3.lang.detected === languageOf2(to)) return true;
+  if (isCognate(site3.value)) return true;
+  if (site3.lang.detected !== null) return false;
+  const words = site3.value.replace(/[{%<$][^\s]*/g, " ").match(new RegExp("\\p{L}{2,}", "gu")) ?? [];
+  if (words.length > 1) return false;
+  const word = words[0] ?? "";
+  return !new RegExp("^\\p{Script=Latin}\\p{Ll}+$", "u").test(word) || scriptOf(to) === "Latn";
+}
+function scriptOf(locale) {
+  try {
+    return new Intl.Locale(locale).maximize().script;
+  } catch {
+    return void 0;
+  }
+}
+function hash(text) {
+  return sha256(text).slice(0, 16);
 }
 function sameSet(a, b) {
   if (a.size !== b.size) return false;
@@ -45919,10 +46314,11 @@ function sameSet(a, b) {
 function readState(path) {
   if (!path || !existsSync25(path)) return null;
   try {
-    return JSON.parse(readFileSync34(path, "utf8"));
+    const read2 = JSON.parse(readFileSync34(path, "utf8"));
+    if (read2 && typeof read2.keys === "object" && read2.keys !== null) return read2;
   } catch {
-    return null;
   }
+  throw new Error(`${path} is not readable as catalog state; restore it, or delete it to record a new baseline`);
 }
 function formatSync(r) {
   const lines = [`ultrai18n sync  source ${r.sourceLocale}  \u2192  ${r.locales.join(", ") || "(no other locale found)"}`, ""];
@@ -45953,16 +46349,225 @@ function formatSync(r) {
       lines.push(`  ${f.locale} ${f.key}: ${f.detail}`);
     }
   }
+  for (const [kind, title] of [
+    ["stale", "the source changed after these were translated"],
+    ["missing", "no translation: the runtime shows its fallback or the key"],
+    ["untranslated", "still word for word the source"],
+    ["orphan", "absent from the source catalog; may still be built at run time, never pruned"]
+  ]) {
+    const found = r.findings.filter((f) => f.class === kind);
+    if (!found.length) continue;
+    lines.push("", `${kind.toUpperCase()} (${found.length}) \u2014 ${title}`);
+    for (const f of found.slice(0, 10)) lines.push(`  ${f.locale} ${f.key}${f.source ? `: ${JSON.stringify(f.source.slice(0, 60))}` : ""}`);
+    if (found.length > 10) lines.push(`  \u2026 ${found.length - 10} more, all in --json`);
+  }
+  const behind = ["missing", "stale", "untranslated"].map((c2) => [r.findings.filter((f) => f.class === c2).length, c2]).filter(([n]) => n > 0).map(([n, c2]) => `${n} ${c2}`).join(", ");
+  if (r.problem) {
+    lines.push("", `VERDICT  ${r.ok ? "ok" : "fail"} \u2014 ${r.problem}`);
+    return lines.join("\n");
+  }
   lines.push(
     "",
-    r.ok ? `VERDICT  ok \u2014 ${r.locales.length} locale(s) in step with ${r.sourceLocale}` : `VERDICT  fail \u2014 ${r.findings.length} finding(s) across ${r.locales.length} locale(s)`
+    r.ok && behind ? `VERDICT  ok, INCOMPLETE \u2014 nothing is broken, but ${behind} against ${r.sourceLocale}` : r.ok ? `VERDICT  ok \u2014 ${r.locales.length} locale(s) in step with ${r.sourceLocale}` : `VERDICT  fail \u2014 ${r.findings.length} finding(s) across ${r.locales.length} locale(s)`
   );
   return lines.join("\n");
 }
 
+// src/help.ts
+var wrap = (text) => text.replace(/(.{1,88})(?: |$)/g, "$1\n").trimEnd();
+var OUT = ["--out <dir>", "run directory (default: <repo>/.ultrai18n)"];
+var COMMAND_HELP = {
+  scan: {
+    usage: "scan [--from <lang>|auto] [--to <lang>] [--summary] [--no-ast]",
+    about: "Find every text site and write <out>/inventory.json. Run it first: the other commands read it.",
+    flags: [
+      ["--from <lang>", "source language (default: auto, detected)"],
+      ["--to <lang>", "target language (default: en)"],
+      ["--summary", "counts and limits instead of the full report"],
+      ["--no-ast", "skip the grammar-based readers; weakens the result"],
+      OUT
+    ]
+  },
+  census: {
+    usage: "census",
+    about: "Put every path of `git ls-files` in one bucket, with a reason. Exit 1 when one is unaccounted for (gate G1)."
+  },
+  sites: {
+    usage: "sites [--verdict <v>] [--surface <glob>] [--file <glob>] [--rule <id>] [--ecosystem <id>] [--value <text>] [--dup] [--limit <n>] | --drift <inventory.json> | --audit",
+    about: "Filter the inventory. Exit 0 with no match, 2 on a value outside a closed vocabulary.",
+    flags: [
+      ["--verdict <v>", "translate | do-not-translate | locale-marker | needs-judgment | unclassified"],
+      ["--surface <glob>", "kind of text, such as ui.*"],
+      ["--file <glob>", "path of the file"],
+      ["--rule <id>", "the catalog rule that decided"],
+      ["--ecosystem <id>", "the family of that rule"],
+      ["--value <text>", "sites whose text contains this"],
+      ["--dup", "texts that appear more than once"],
+      ["--limit <n>", "at most n sites"],
+      ["--drift <file>", "compare with an older inventory: which anchors moved or went"],
+      ["--audit", "look for text lines covered by no site in files said to be fully read; exit 1 when there is one"],
+      OUT
+    ]
+  },
+  catalog: {
+    usage: "catalog --explain <file> [--ecosystem <id>] [--rule <id>]",
+    about: "Print the rules that decide what counts as text in a file, with their documentation.",
+    flags: [
+      ["--explain <file>", "the rules that apply to this path"],
+      ["--ecosystem <id>", "only this family of rules"],
+      ["--rule <id>", "one rule"]
+    ]
+  },
+  lang: {
+    usage: 'lang [--value "<text>"] [--test]',
+    about: "The language detector: why the scan chose its source language, or what it says of one text.",
+    flags: [
+      ["--value <text>", "detect this text"],
+      ["--test", "one sample per supported language; exit 1 on a wrong answer"],
+      OUT
+    ]
+  },
+  plan: {
+    usage: "plan [--mode audit|swap|i18n|sync]",
+    about: "Group the sites, list hazards and write <out>/PLAN.json and <out>/batches/. Exit 1 while a hazard is open.",
+    flags: [["--mode <m>", "what the run is for (default: swap)"], OUT]
+  },
+  adjudicate: {
+    usage: "adjudicate [--apply <rulings.json>]",
+    about: "List the hazards, texts that are both copy and an identifier, and write their contract. Exit 1 when a ruling is refused.",
+    flags: [["--apply <file>", "fold rulings: one per site, for every site of the group"], OUT]
+  },
+  glossary: {
+    usage: "glossary [--seed] [--list]",
+    about: "Terms and their fixed translation, in <out>/glossary.md. Your table is never rewritten.",
+    flags: [["--seed", "propose terms in the generated part of the file"], ["--list", "print the terms in use"], OUT]
+  },
+  translate: {
+    usage: "translate [--backend subagent|cli|api|manual] [--translator '<cmd>'] | --apply '<glob>'",
+    about: "Hand the batches out, or fold the results back.\nResults are checked one by one: a changed placeholder, tag, ICU key or plural set is rejected\nand listed.\n--backend api and a remote --translator send repository text off the machine.",
+    flags: [
+      ["--apply <glob>", "fold these result files into <out>/TRANSLATIONS.json"],
+      ["--backend <b>", "subagent (default) and manual write batches and a contract; cli and api run them"],
+      ["--translator <cmd>", "cli: batch JSON on stdin, result JSON on stdout"],
+      ["--translator-timeout <ms>", "cli: how long one batch may take"],
+      ["--provider <id>", "api: anthropic (default) | openai | openai-compatible"],
+      ["--model <name>", "api: default is the small model of the provider"],
+      ["--endpoint <url>", "api: any compatible URL, a local server included"],
+      ["--key-env <VAR>", "api: the environment variable that holds the key; none for localhost"],
+      ["--max-tokens <n>", "api: response cap (default 4096)"],
+      ["--config <file>", "api: settings file (default: .ultrai18n/config.json)"],
+      OUT
+    ]
+  },
+  apply: {
+    usage: "apply [--write] [--backup] [--allow-dirty] [--no-git] [--no-recover]",
+    about: "Show what the accepted translations would change. With --write, change the files.\nIt lists the planned groups that have no accepted translation and keep the source text.",
+    flags: [
+      ["--write", "write the files; refused on a dirty or untracked tree"],
+      ["--backup", "keep the originals under <out>/backup/"],
+      ["--allow-dirty", "write although the tree has uncommitted changes"],
+      ["--no-git", "write although this is not a git repository"],
+      ["--no-recover", "refuse a site that moved instead of finding it again"],
+      OUT
+    ]
+  },
+  verify: {
+    usage: "verify [--max-verify <n>] [--sample-rate <r>] | --apply <verdicts.json>",
+    about: "After apply --write: list the shipped translations to judge, then fold the verdicts. Exit 1 on a refuted one.",
+    flags: [
+      ["--apply <file>", "verdicts: supported | partial | refuted | unsupported"],
+      ["--max-verify <n>", "at most n pairs; the rest is reported as not reviewed"],
+      ["--sample-rate <r>", "share of the ordinary strings to review"],
+      OUT
+    ]
+  },
+  check: {
+    usage: "check [--semantic] [--strict]",
+    about: 'The gates, on the files as they are now. Exit 1 when one fails.\nG1 every file accounted for, G2 no unclassified text, G3 no open judgment, G4 no source\nlanguage left, G5 exceptions valid, G6 coherence, G7 plural shapes understood, G8 semantic.\nFindings in <out>/baseline.json are accepted, and counted in the verdict.\nA text somebody ruled on goes in <out>/exceptions.json:\n{"entries":[{"siteKey","contentHash","pin":true,"reason","justification"}]}. `sites --json` gives the\nfirst two; pinned, the entry lapses when the text changes. The reasons:\n' + wrap([...EXCEPTION_REASONS].join(", ")) + ".",
+    flags: [
+      ["--semantic", "also require the verdicts of `verify` (G8)"],
+      ["--strict", "also fail on a file read without its full reader, a low-confidence decision, an unbound exception"],
+      OUT
+    ]
+  },
+  plurals: {
+    usage: "plurals [--apply <returns.json>]",
+    about: "Every plural family, the forms its locale selects and the forms it has. Exit 1 when one is short.",
+    flags: [["--apply <file>", "check that the code edits reported there were made"], OUT]
+  },
+  dialects: {
+    usage: "dialects [--explain <file>] [--propose] [--check]",
+    about: "How this repository spells its plurals: the shipped list and .ultrai18n/dialects.json.",
+    flags: [
+      ["--explain <file>", "what claims this file"],
+      ["--propose", "write the shapes nothing claims, for an agent to declare"],
+      ["--check", "validate the declared rows; exit 1 on a problem"],
+      OUT
+    ]
+  },
+  sync: {
+    usage: "sync [--source-locale <lang>] [--catalog <glob>]",
+    about: "Compare every locale catalog with the source locale.\nFile by file: missing or empty, stale, still in the source language, orphan, plural forms,\nplaceholders. Exit 1 when an entry is broken or the source has\nno catalog; otherwise 0, and the verdict says INCOMPLETE when anything is behind.\n<out>/catalog-state.json records which source each translation was made from: keep it, and the\nnext run can tell what is stale.",
+    flags: [
+      ["--source-locale <l>", "the reference locale (default: the source language of the scan)"],
+      ["--catalog <glob>", "only these files; the record is not updated"],
+      OUT
+    ]
+  },
+  orchestrate: {
+    usage: "orchestrate [--phase <name>] [--eco] [--list]",
+    about: "Write the contracts for agents, and a runbook for one agent, under <out>/orchestration/.\nPhases: dialect, adjudicate, translate, review, plural, structural. Exit 2 when it is not ready.",
+    flags: [
+      ["--phase <name>", "one phase (default: the first that is ready)"],
+      ["--eco", "no workflow script"],
+      ["--list", "the phases and their state, as JSON; writes nothing"],
+      OUT
+    ]
+  },
+  init: {
+    usage: "init [--ci] [--hook] [--baseline]",
+    about: "Guard a repository from now on. An existing hook or workflow is left as it is.",
+    flags: [
+      ["--ci", "write .github/workflows/ultrai18n.yml"],
+      ["--hook", "write .git/hooks/pre-commit"],
+      ["--baseline", "accept what `check` reports today: only new findings fail"],
+      OUT
+    ]
+  },
+  version: { usage: "version", about: "Print the version." }
+};
+var GLOBAL = [
+  ["--repo <dir>", "repository root (default: the current directory)"],
+  ["--json", "machine-readable output on stdout"],
+  ["--quiet", "only the VERDICT line"]
+];
+var table = (rows) => rows.map(([flag, text]) => `  ${flag.padEnd(26)} ${text}`).join("\n");
+var HELP2 = `ultrai18n v${VERSION}: find the human-readable text of a repository, translate it, prove nothing was missed
+
+Usage: ultrai18n <command> [flags]        ultrai18n <command> --help for its flags
+
+${Object.entries(COMMAND_HELP).map(([name2, c2]) => `  ${name2.padEnd(12)} ${c2.about.split("\n")[0]}`).join("\n")}
+
+Everywhere:
+${table(GLOBAL)}
+
+Exit codes: 0 ok; 1 a gate failed, or the command could not run; 2 usage error, or a phase is not ready.
+Settings: --flag, then ULTRAI18N_* variables, then .ultrai18n/config.json, then the default.
+`;
+function helpFor(command) {
+  const c2 = COMMAND_HELP[command];
+  if (!c2) return HELP2;
+  return `Usage: ultrai18n ${c2.usage}
+
+${c2.about}
+
+${table([...c2.flags ?? [], ...GLOBAL])}
+`;
+}
+
 // src/init.ts
-import { mkdirSync as mkdirSync9, writeFileSync as writeFileSync11 } from "fs";
-import { dirname as dirname11, join as join44 } from "path";
+import { existsSync as existsSync26, mkdirSync as mkdirSync9, readFileSync as readFileSync35, writeFileSync as writeFileSync11 } from "fs";
+import { dirname as dirname11, join as join43 } from "path";
 function buildBaseline(report) {
   const accepted = report.gates.flatMap((gate) => gate.findings.map((f) => fingerprint(gate.id, f))).sort();
   return { schemaVersion: 1, from: report.from, to: report.to, accepted };
@@ -45974,7 +46579,7 @@ function init2(opts) {
   const written = [];
   const notes = [];
   if (opts.baseline) {
-    const path = join44(opts.out, "baseline.json");
+    const path = join43(opts.out, "baseline.json");
     mkdirSync9(dirname11(path), { recursive: true });
     writeFileSync11(path, JSON.stringify(buildBaseline(opts.baseline), null, 2) + "\n");
     written.push(path);
@@ -45983,21 +46588,28 @@ function init2(opts) {
     );
   }
   if (opts.ci) {
-    const path = join44(opts.repo, ".github/workflows/ultrai18n.yml");
-    mkdirSync9(dirname11(path), { recursive: true });
-    writeFileSync11(path, WORKFLOW);
-    written.push(path);
+    const path = join43(opts.repo, ".github/workflows/ultrai18n.yml");
+    if (mayWrite(path, workflow(opts.languages ?? ""), notes)) written.push(path);
   }
   if (opts.hook) {
-    const path = join44(opts.repo, ".git/hooks/pre-commit");
-    mkdirSync9(dirname11(path), { recursive: true });
-    writeFileSync11(path, HOOK, { mode: 493 });
+    const path = join43(opts.repo, ".git/hooks/pre-commit");
+    if (!mayWrite(path, hook(opts.languages ?? ""), notes, 493)) return { written, notes };
     written.push(path);
     notes.push("a local hook is bypassable and does not see other people's commits; --ci is the durable guard");
   }
   return { written, notes };
 }
-var WORKFLOW = `name: ultrai18n
+function mayWrite(path, body2, notes, mode) {
+  if (existsSync26(path) && readFileSync35(path, "utf8") !== body2) {
+    notes.push(`${path} already exists and was left as it is \u2014 merge this into it by hand:
+${body2}`);
+    return false;
+  }
+  mkdirSync9(dirname11(path), { recursive: true });
+  writeFileSync11(path, body2, mode ? { mode } : {});
+  return true;
+}
+var workflow = (languages) => `name: ultrai18n
 
 on:
   pull_request:
@@ -46018,14 +46630,14 @@ jobs:
         run: npx -y skills add maxgfr/ultrai18n
 
       - name: Inventory every human-readable string
-        run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs scan --repo .
+        run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs scan --repo .${languages}
 
       # Fails on anything NOT in the frozen baseline: a new hardcoded string in
       # the old language, a locale marker left behind, a placeholder dropped.
       - name: Check
         run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs check --repo .
 `;
-var HOOK = `#!/bin/sh
+var hook = (languages) => `#!/bin/sh
 # Installed by \`ultrai18n init --hook\`.
 #
 # Only new findings block: the baseline in .ultrai18n/baseline.json holds what
@@ -46033,7 +46645,7 @@ var HOOK = `#!/bin/sh
 set -e
 ENGINE=.agents/skills/ultrai18n/scripts/ultrai18n.mjs
 [ -f "$ENGINE" ] || exit 0
-node "$ENGINE" scan --repo . >/dev/null
+node "$ENGINE" scan --repo .${languages} >/dev/null
 node "$ENGINE" check --repo . || {
   echo
   echo "ultrai18n: commit blocked. Fix the findings above, or record a justified"
@@ -46044,7 +46656,7 @@ node "$ENGINE" check --repo . || {
 `;
 
 // src/cli.ts
-import { existsSync as existsSync26, readFileSync as readFileSync35, statSync as statSync15 } from "fs";
+import { existsSync as existsSync27, readFileSync as readFileSync36, statSync as statSync15 } from "fs";
 
 // src/sites.ts
 var VERDICTS = /* @__PURE__ */ new Set(["translate", "do-not-translate", "locale-marker", "needs-judgment", "unclassified"]);
@@ -46201,7 +46813,7 @@ function clip4(s, n = 60) {
 }
 
 // src/audit.ts
-import { join as join45 } from "path";
+import { join as join44 } from "path";
 var TWO_WORDS = new RegExp("\\p{L}{2,}[^\\p{L}\\n]{0,2}\\s\\p{L}{2,}", "u");
 var MD_CODE = /`[^`\n]*`/g;
 var MD_LINK_TARGET = /\]\([^)]*\)/g;
@@ -46406,7 +47018,7 @@ function auditCoverage(inv, repo) {
     }
     let text;
     try {
-      const read2 = readTextEx(join45(repo, entry2.file));
+      const read2 = readTextEx(join44(repo, entry2.file));
       if (!read2.ok || read2.binary) continue;
       text = read2.text;
     } catch {
@@ -46656,100 +47268,6 @@ function clip5(s, n = 70) {
 }
 
 // src/cli.ts
-var HELP2 = `ultrai18n v${VERSION} \u2014 find every human-readable string, and prove nothing was missed
-
-Usage:
-  ultrai18n scan       [--repo <dir>] [--from auto|<lang>] [--to <lang>] [--out <dir>] [--json|--summary]
-  ultrai18n census     [--repo <dir>] [--json]
-  ultrai18n sites      [--verdict <v>] [--surface <glob>] [--file <glob>] [--dup] [--json]
-                       [--audit] [--drift <inventory.json>]
-  ultrai18n catalog    [--explain <file>] [--ecosystem <id>] [--rule <id>] [--json]
-  ultrai18n lang       [--value "<text>"] [--test] [--json]
-  ultrai18n adjudicate [--out <dir>] [--batch <n>]
-  ultrai18n plan       [--out <dir>] [--mode audit|swap|i18n|sync] [--json]
-  ultrai18n translate  [--backend <k>] [--translator '<cmd>'] [--apply "<glob>"] [--json]
-                       [--provider <id>] [--model <name>] [--endpoint <url>] [--key-env <VAR>]
-  ultrai18n apply      [--write] [--out <dir>] [--json]
-  ultrai18n verify     [--apply <verdicts.json>] [--max-verify <n>] [--json]
-  ultrai18n check      [--from <lang>] [--to <lang>] [--semantic] [--new-only] [--json]
-  ultrai18n plurals    [--repo <dir>] [--out <dir>] [--apply <returns.json>] [--json]
-  ultrai18n dialects   [--explain <file>] [--check] [--propose] [--json]
-  ultrai18n sync       [--catalog <glob>] [--source-locale <lang>] [--json]
-  ultrai18n glossary   [--seed] [--list] [--json]
-  ultrai18n orchestrate [--phase <name>] [--eco] [--list]
-  ultrai18n init       [--ci] [--hook] [--baseline]
-  ultrai18n version
-
-Commands:
-  census      Account for every tracked path: scanned, empty, or skipped with a
-              reason. The denominator is \`git ls-files\`, not the walker, because
-              the walker's own exclusions are what needs auditing. Exits 1 when
-              any tracked path is unaccounted for (gate G1).
-
-  sites       Filtered views over the inventory. \`--audit\` is the odd one out
-              and the only one that gates: for every file whose extractor
-              recorded a claimRatio of 1.0 \u2014 asserting it accounted for every
-              byte \u2014 it asks whether any line holding text is covered by no
-              site. The oracle is a table of locators the extractors do not
-              share, because asking an extractor whether it found everything is
-              a tautology. Exits 1 on a contradiction.
-
-  plurals     Every plural family, with the forms its own locale selects and the
-              forms it actually has. Exits 1 when one is short \u2014 that is a wrong
-              string rendering today, not a missing translation.
-
-              \`--apply <returns.json>\` VERIFIES the pluralist phase. That phase
-              writes files itself, so its return is a claim that an edit was
-              made rather than a decision to fold in \u2014 and the join's re-scan
-              was never compared against it. This asserts each claimed family
-              now has every form its target locale selects, and fails on a
-              family handed out and never reported on.
-
-  dialects    How this repository spells its plurals: the shipped catalog plus
-              anything \`.ultrai18n/dialects.json\` declares, with the manifest
-              line supporting each. \`--propose\` writes the sites no dialect
-              claimed, for an agent to declare; \`--check\` validates what it
-              wrote, and rejects a row that cites nothing, claims nothing, or
-              re-reads a family that already worked.
-
-Translation backend (everything is overridable; --flag beats ULTRAI18N_* env
-beats .ultrai18n/config.json beats the provider preset):
-  --provider     anthropic | openai | openai-compatible  (default: anthropic)
-  --model        Defaults to the provider's SMALL tier \u2014 that is the whole point:
-                 eight short strings and a one-page contract per batch is not
-                 work a frontier model does better.
-  --endpoint     Any URL. With --provider openai-compatible this reaches Ollama,
-                 vLLM, LM Studio or a company gateway.
-  --key-env      Name of the environment variable holding the key. A localhost
-                 endpoint may have none.
-  --max-tokens   Response cap (default 4096)
-
-Options:
-  --repo <dir>   Repository root (default: cwd)
-  --out <dir>    Run directory (default: <repo>/.ultrai18n)
-  --json         Machine-readable output on stdout; human lines go to stderr
-  --to <lang>    Target language (default: en)
-  --quiet        Print only each command's VERDICT line. Never changes --json
-                 output, never suppresses an error, never changes an exit code.
-  --strict       check: make a WEAKENED CLAIM a failure \u2014 a file read without
-                 its full tier, a decision taken at low confidence, an exception
-                 with no contentHash. Widens G1/G3/G5; adds no gate id.
-  --backup       apply --write: keep each original under <out>/backup/ first.
-                 Inside the run directory on purpose \u2014 a .bak beside the source
-                 is walked by the next scan and becomes a phantom duplicate.
-  --allow-dirty  apply --write: proceed although the working tree is dirty.
-  --no-git       apply --write: proceed although this is not a git repository,
-                 and skip the dirty check. You are asserting git is not the
-                 safety net here.
-
-There is deliberately no --no-sweep. The residual sweep is what makes G2
-checkable, and a run with it disabled looks clean while proving nothing.
-
-Exit codes:
-  0  ok
-  1  a gate failed, or the command could not run
-  2  usage error, or an orchestrate phase is not ready
-`;
 var COMMANDS = /* @__PURE__ */ new Set([
   "dialects",
   "scan",
@@ -46868,7 +47386,7 @@ function parseArgs(argv) {
 async function main() {
   const p = parseArgs(process.argv.slice(2));
   if (p.flags.help || !p.command && p.positional.length === 0) {
-    process.stdout.write(HELP2);
+    process.stdout.write(p.command ? helpFor(p.command) : HELP2);
     process.exit(0);
   }
   if (!p.command) usage(`unknown command: ${p.positional[0]}`);
@@ -46889,7 +47407,7 @@ async function main() {
     "orchestrate",
     "init"
   ]);
-  if (repoCommands.has(p.command) && (!existsSync26(repo) || !statSync15(repo).isDirectory())) {
+  if (repoCommands.has(p.command) && (!existsSync27(repo) || !statSync15(repo).isDirectory())) {
     usage(`repo not found: ${repo}`);
   }
   const json = p.flags.json === true;
@@ -46950,7 +47468,7 @@ ${r.docs ? `    ${r.docs}
       return;
     }
     case "scan": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inv = await scan2({
         repo,
         from: p.flags.from === void 0 ? "auto" : String(p.flags.from),
@@ -46958,19 +47476,19 @@ ${r.docs ? `    ${r.docs}
         noAst: p.flags["no-ast"] === true
       });
       mkdirSync10(out2, { recursive: true });
-      writeFileSync12(join46(out2, "inventory.json"), JSON.stringify(inv, null, 2) + "\n");
+      writeFileSync12(join45(out2, "inventory.json"), JSON.stringify(inv, null, 2) + "\n");
       if (p.flags.summary) process.stdout.write(JSON.stringify(inventoryOverview(inv), null, 2) + "\n");
       else if (json) process.stdout.write(JSON.stringify(inv, null, 2) + "\n");
       else {
         say(formatScan(inv));
         note(`
-wrote ${join46(out2, "inventory.json")}
+wrote ${join45(out2, "inventory.json")}
 `);
       }
       return;
     }
     case "plan": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const mode = String(p.flags.mode ?? "swap");
       const { plan: result, batches } = cmdPlan(out2, mode);
       if (json) process.stdout.write(JSON.stringify({ ...result, batches: batches.length }, null, 2) + "\n");
@@ -46984,7 +47502,7 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
       return;
     }
     case "translate": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       if (p.flags.apply !== void 0) {
         const folded = cmdTranslateApply(out2);
         if (json) process.stdout.write(JSON.stringify(folded, null, 2) + "\n");
@@ -47043,7 +47561,7 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
       return;
     }
     case "apply": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const report = cmdApply(repo, out2, {
         write: p.flags.write === true,
         recover: p.flags["no-recover"] !== true,
@@ -47057,8 +47575,8 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
       return;
     }
     case "verify": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
-      const todoPath = join46(out2, "VERIFY.todo.json");
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
+      const todoPath = join45(out2, "VERIFY.todo.json");
       if (p.flags.apply !== void 0) {
         const todo2 = readJson2(todoPath, "VERIFY.todo.json");
         const verdicts = readJson2(
@@ -47067,7 +47585,7 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
         );
         const list = Array.isArray(verdicts) ? verdicts : verdicts?.verdicts;
         const result = applyVerdicts({ todo: todo2, verdicts: list });
-        writeJson(join46(out2, "VERIFY.json"), result);
+        writeJson(join45(out2, "VERIFY.json"), result);
         if (json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
         else {
           process.stdout.write(
@@ -47090,7 +47608,7 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
         ...p.flags["sample-rate"] ? { sampleRate: Number(p.flags["sample-rate"]) } : {}
       });
       writeJson(todoPath, todo);
-      writeFileSync12(join46(out2, "VERIFY.md"), formatVerifyTodo(todo));
+      writeFileSync12(join45(out2, "VERIFY.md"), formatVerifyTodo(todo));
       if (json) process.stdout.write(JSON.stringify(todo, null, 2) + "\n");
       else {
         process.stdout.write(`ultrai18n verify: ${todo.pairs.length} pair(s) to adjudicate
@@ -47103,7 +47621,7 @@ wrote ${batches.length} batch(es) to ${runDir(out2).batches}
       return;
     }
     case "orchestrate": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const engine = resolve14(process.argv[1] ?? "ultrai18n.mjs");
       if (p.flags.list) {
         const statuses = phaseStatuses(out2);
@@ -47143,7 +47661,7 @@ launch:   ${emitted.launch}
       return;
     }
     case "dialects": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
       if (p.flags.check === true) {
         const problems2 = runCheck(repo, inventory);
@@ -47188,14 +47706,14 @@ launch:   ${emitted.launch}
       return;
     }
     case "plurals": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
       if (p.flags.apply !== void 0) {
         const returns = parsePluralReturns(readJson2(String(p.flags.apply), "the returns file"));
         if (!returns) usage("expected an array of {familyId, file, note}, or {returns: [...]}");
-        const todo = readJson2(join46(out2, "PLURALS.todo.json"), "PLURALS.todo.json");
+        const todo = readJson2(join45(out2, "PLURALS.todo.json"), "PLURALS.todo.json");
         const result = verifyPluralReturns({ returns, todo, inventory });
-        writeJson(join46(out2, "PLURALS.verify.json"), result);
+        writeJson(join45(out2, "PLURALS.verify.json"), result);
         if (json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
         else say(formatPluralVerify(result));
         if (!result.ok) process.exitCode = 1;
@@ -47233,28 +47751,32 @@ launch:   ${emitted.launch}
       return;
     }
     case "sync": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
-      const inventory = readJson2(runDir(out2).inventory, "inventory.json");
-      const report = sync({
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
+      const recorded = readJson2(runDir(out2).inventory, "inventory.json");
+      const statePath = join45(out2, "catalog-state.json");
+      const { state, ...report } = sync({
         repo,
-        inventory,
+        inventory: await refreshInventory(repo, recorded),
+        ...p.flags.catalog ? { catalog: String(p.flags.catalog) } : {},
         ...p.flags["source-locale"] ? { sourceLocale: String(p.flags["source-locale"]) } : {},
-        statePath: join46(out2, "catalog-state.json")
+        statePath
       });
+      if (!report.problem && !p.flags.catalog) writeJson(statePath, state);
       if (json) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
       else say(formatSync(report));
       if (!report.ok) process.exitCode = 1;
       return;
     }
     case "init": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
-      const report = check({ repo, inventory, exceptions: readExceptions(join46(out2, "exceptions.json")) });
+      const report = check({ repo, inventory, exceptions: readExceptions(join45(out2, "exceptions.json")) });
       const result = init2({
         repo,
         out: out2,
         ci: p.flags.ci === true,
         hook: p.flags.hook === true,
+        languages: languageFlags(out2),
         ...p.flags.baseline ? { baseline: report } : {}
       });
       if (json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
@@ -47268,7 +47790,7 @@ launch:   ${emitted.launch}
       return;
     }
     case "sites": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
       if (p.flags.audit === true) {
         const view = auditCoverage(inventory, repo);
@@ -47322,7 +47844,7 @@ launch:   ${emitted.launch}
         else say(formatGuess(text, guess));
         return;
       }
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
       const prof = profile(inventory);
       if (json) process.stdout.write(JSON.stringify(prof, null, 2) + "\n");
@@ -47330,7 +47852,7 @@ launch:   ${emitted.launch}
       return;
     }
     case "adjudicate": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const dirs = runDir(out2);
       const inventory = readJson2(dirs.inventory, "inventory.json");
       const planned = readJson2(dirs.plan, "PLAN.json");
@@ -47344,26 +47866,26 @@ launch:   ${emitted.launch}
         });
         let wrote = { exceptions: 0, unchanged: 0 };
         if (result.ok) {
-          const existing = existsSync26(dirs.exceptions) ? readJson2(dirs.exceptions, "exceptions.json") : { entries: [] };
+          const existing = existsSync27(dirs.exceptions) ? readJson2(dirs.exceptions, "exceptions.json") : { entries: [] };
           const merged = mergeExceptions(existing, result.accepted);
           writeJson(dirs.exceptions, merged.merged);
-          writeJson(join46(out2, "adjudications.json"), {
+          writeJson(join45(out2, "adjudications.json"), {
             schemaVersion: 1,
             entries: result.accepted
           });
           wrote = { exceptions: merged.wrote, unchanged: merged.unchanged };
         }
-        writeJson(join46(out2, "ADJUDICATE.json"), { ...result, wrote });
+        writeJson(join45(out2, "ADJUDICATE.json"), { ...result, wrote });
         if (json) process.stdout.write(JSON.stringify({ ...result, wrote }, null, 2) + "\n");
         else say(formatAdjudicate(result, wrote));
         if (!result.ok || result.blocked.length) process.exitCode = 1;
         return;
       }
       const todo = buildHazardTodo(inventory, planned);
-      const todoPath = join46(out2, "ADJUDICATE.todo.json");
+      const todoPath = join45(out2, "ADJUDICATE.todo.json");
       writeJson(todoPath, todo);
-      mkdirSync10(join46(out2, "agents"), { recursive: true });
-      writeFileSync12(join46(out2, "agents", "adjudicator.md"), contractFor("adjudicate"));
+      mkdirSync10(join45(out2, "agents"), { recursive: true });
+      writeFileSync12(join45(out2, "agents", "adjudicator.md"), contractFor("adjudicate"));
       if (json) process.stdout.write(JSON.stringify(todo, null, 2) + "\n");
       else {
         note(`  wrote ${todoPath} and agents/adjudicator.md
@@ -47379,14 +47901,14 @@ VERDICT  ${todo.hazards.length ? `${todo.hazards.length} hazard(s) awaiting a ru
       return;
     }
     case "glossary": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const dirs = runDir(out2);
       if (p.flags.seed === true && p.flags.list === true) {
         usage("--seed rewrites the generated region; --list reads it. Pick one.");
       }
       if (p.flags.seed === true) {
         const planned = readJson2(dirs.plan, "PLAN.json");
-        const existing = existsSync26(dirs.glossary) ? readFileSync35(dirs.glossary, "utf8") : null;
+        const existing = existsSync27(dirs.glossary) ? readFileSync36(dirs.glossary, "utf8") : null;
         const next = writeGlossary(
           dirs.glossary,
           existing,
@@ -47436,14 +47958,14 @@ VERDICT  ok \u2014 proposals refreshed`
       return;
     }
     case "check": {
-      const out2 = resolve14(String(p.flags.out ?? join46(repo, ".ultrai18n")));
+      const out2 = resolve14(String(p.flags.out ?? join45(repo, ".ultrai18n")));
       const inventory = readJson2(runDir(out2).inventory, "inventory.json");
       const live = await refreshInventory(repo, inventory);
-      const planned = existsSync26(runDir(out2).plan) ? readJson2(runDir(out2).plan, "PLAN.json") : void 0;
+      const planned = existsSync27(runDir(out2).plan) ? readJson2(runDir(out2).plan, "PLAN.json") : void 0;
       if (planned) requirePlannedSites(live, planned, inventory);
-      const exceptions = readExceptions(join46(out2, "exceptions.json"));
-      const baselinePath = join46(out2, "baseline.json");
-      const baseline = existsSync26(baselinePath) ? loadBaseline(readJson2(baselinePath, "baseline.json")) : void 0;
+      const exceptions = readExceptions(join45(out2, "exceptions.json"));
+      const baselinePath = join45(out2, "baseline.json");
+      const baseline = existsSync27(baselinePath) ? loadBaseline(readJson2(baselinePath, "baseline.json")) : void 0;
       const report = check({
         repo,
         inventory: live,
@@ -47452,15 +47974,15 @@ VERDICT  ok \u2014 proposals refreshed`
         ...baseline ? { baseline } : {}
       });
       if (p.flags.semantic) {
-        const todoPath = join46(out2, "VERIFY.todo.json");
-        const resultPath = join46(out2, "VERIFY.json");
+        const todoPath = join45(out2, "VERIFY.todo.json");
+        const resultPath = join45(out2, "VERIFY.json");
         const semantic = checkSemantic({
           repo,
           inventory,
           live,
           plan: planned,
-          todo: existsSync26(todoPath) ? readJson2(todoPath, "VERIFY.todo.json") : null,
-          result: existsSync26(resultPath) ? readJson2(resultPath, "VERIFY.json") : null
+          todo: existsSync27(todoPath) ? readJson2(todoPath, "VERIFY.todo.json") : null,
+          result: existsSync27(resultPath) ? readJson2(resultPath, "VERIFY.json") : null
         });
         if (!semantic.ok) {
           report.ok = false;

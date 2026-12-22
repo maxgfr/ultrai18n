@@ -488,7 +488,7 @@ function chunkHint(units: number): string[] {
  * unreadable or malformed inventory yields no flags rather than throwing,
  * because this is called while building the text of a status command.
  */
-function languageFlags(out: string): string {
+export function languageFlags(out: string): string {
   const inv = readObject<{ sourceLanguage?: unknown; targetLanguage?: unknown }>(join(out, 'inventory.json'))
   const from = languageTag(inv?.sourceLanguage)
   const to = languageTag(inv?.targetLanguage)

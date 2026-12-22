@@ -1,11 +1,12 @@
 // A fold may accept part of a plan. What `apply` prints is then what a user
 // reads as "the translation is done", so the rest has to be named there.
 import { describe, it, expect } from 'vitest'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { scan } from '../src/scan'
 import { plan } from '../src/plan'
-import { cmdApply, runDir, writeJson } from '../src/commands'
+import { cmdApply, cmdPlan, runDir, writeJson } from '../src/commands'
+import { foldResults } from '../src/translate'
 import { formatApply } from '../src/apply'
 import { commitAll, emptyRepo, removeRepo } from '../evals/isolate'
 
@@ -31,6 +32,39 @@ describe('a partial fold', () => {
       expect(formatApply(report)).toMatch(/STILL IN THE SOURCE LANGUAGE \(1 planned group/)
       expect(formatApply(report)).toMatch(/VERDICT .*1 group\(s\) left untranslated/)
       expect(JSON.parse(readFileSync(join(repo, 'locales/fr.json'), 'utf8'))).toEqual({ ...en, a: 'Supprimer les documents sélectionnés' })
+    } finally {
+      removeRepo(repo)
+    }
+  })
+})
+
+describe('planning again', () => {
+  it('removes the batches of the earlier plan, and ignores their results', async () => {
+    const repo = emptyRepo('replan')
+    try {
+      mkdirSync(join(repo, 'locales'))
+      const write = (l: string, n: number, text = 'Delete the selected documents from list'): void =>
+        writeFileSync(join(repo, `locales/${l}.json`), JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, `${text} ${'abcdefghijkl'[i]}`])), null, 2) + '\n')
+      const out = join(repo, '.ultrai18n')
+      write('en', 12)
+      write('fr', 12)
+      commitAll(repo)
+      writeJson(runDir(out).inventory, await scan({ repo, from: 'en', to: 'fr' }))
+      expect(cmdPlan(out, 'swap').batches.length).toBeGreaterThan(1)
+      write('en', 3)
+      write('fr', 3)
+      writeJson(runDir(out).inventory, await scan({ repo, from: 'en', to: 'fr' }))
+      const { batches, plan: again } = cmdPlan(out, 'swap')
+      expect(readdirSync(runDir(out).batches)).toHaveLength(batches.length)
+
+      const item = { id: again.groups[0]!.id, text: 'Supprimer les documents' }
+      const fold = foldResults(
+        [{ batchId: batches[0]!.batchId, items: [item, item] }, { batchId: 'gone', items: [item] }],
+        { groups: again.groups, batches },
+      )
+      expect(fold.accepted).toHaveLength(1)
+      expect(fold.rejected.map((r) => r.violations[0]!.message)).toEqual(['answered twice: keep one answer per item'])
+      expect(fold.unknown).toEqual([item.id])
     } finally {
       removeRepo(repo)
     }

@@ -91,6 +91,24 @@ describe('locales', () => {
     expect(r.findings.filter((f) => f.class === 'missing').map((f) => f.source)).toEqual(['Open the file'])
   })
 
+  it('compares Android strings by name, not by position', async () => {
+    const xml = (body: string) => `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${body}\n</resources>\n`
+    const array = (...items: string[]) => `<string-array name="days">${items.map((i) => `<item>${i}</item>`).join('')}</string-array>`
+    const r = await run({
+      'app/src/main/res/values/strings.xml': xml(`<string name="a">Delete <b>the file</b></string><string name="b">Open the file</string>${array('Monday morning', 'Tuesday morning')}`),
+      'app/src/main/res/values-fr/strings.xml': xml(`<string name="b">Ouvrir le fichier</string>${array('Lundi matin')}`),
+    })
+    expect(seen(r).filter((f) => !f.includes('~'))).toEqual(['missing fr string-array[days]/item[1]', 'missing fr string[a]'])
+  })
+
+  it('compares Rails catalogs, whose root key is the locale', async () => {
+    const r = await run({
+      'config/locales/en.yml': 'en:\n  buttons:\n    archive: Archive this project\n    save: Save the file\n',
+      'config/locales/fr.yml': 'fr:\n  buttons:\n    archive: Archiver ce projet\n',
+    })
+    expect(seen(r)).toEqual(['missing fr /buttons/save'])
+  })
+
   it('compares only what --catalog names', async () => {
     const r = await run({
       'a/locales/en.json': { a: 'Delete the file' }, 'a/locales/fr.json': {},

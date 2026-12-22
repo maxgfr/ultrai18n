@@ -15,7 +15,7 @@ import { sha256, normalizeForGrouping } from './identity'
 import { icuSentence, type Category, type PluralFamily, type WriteMode } from './plural'
 import type { Adjudication } from './adjudicate'
 import { tokensIn } from './placeholders'
-import { languageOf, sameLocale } from './locale'
+import { catalogKey, catalogPath, languageOf, sameLocale } from './locale'
 
 /** Register vocabulary handed to a translator. One token replaces a paragraph of instructions. */
 export type Role =
@@ -196,7 +196,10 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
   const families = (inv.plurals ?? []) as PluralFamily[]
   const familySites = new Set(families.flatMap((f) => f.sites))
 
-  const translatable = inv.sites.filter((s) => s.verdict === 'translate' && !familySites.has(s.id))
+  const translated = alreadyTranslated(inv)
+  const translatable = inv.sites.filter(
+    (s) => s.verdict === 'translate' && !familySites.has(s.id) && !translated.has(s.id),
+  )
   const excluded = inv.sites.filter((s) => s.verdict === 'do-not-translate')
 
   // A text asserted as copy in one place and as an IDENTIFIER in another is the
@@ -318,6 +321,35 @@ export function plan(inv: Inventory, opts: PlanOptions = {}): Plan {
       pluralCompleting: plural.filter((g) => g.plural!.op === 'complete').length,
     },
   }
+}
+
+/**
+ * Entries of the target catalog somebody has translated.
+ *
+ * `Enregistrer` is too short for the detector, and planning it asks a
+ * translator to translate French into French, over the team's own wording. The
+ * source catalog settles it: the same key says something else there, and this
+ * text does not read as the source language.
+ */
+function alreadyTranslated(inv: Inventory): Set<string> {
+  const out = new Set<string>()
+  const from = inv.sourceLanguage
+  if (!from || languageOf(from) === languageOf(inv.targetLanguage)) return out
+  const source = new Map<string, string>()
+  const target: [Site, string][] = []
+  for (const site of inv.sites) {
+    const at = catalogPath(site.file)
+    if (!at) continue
+    const key = `${at.template}\0${catalogKey(site.siteKey, at.locale)}`
+    if (sameLocale(at.locale, inv.targetLanguage)) target.push([site, key])
+    else if (sameLocale(at.locale, from)) source.set(key, site.value)
+  }
+  for (const [site, key] of target) {
+    const original = source.get(key)
+    if (original === undefined || original === site.value || !site.value.trim()) continue
+    if (site.lang.detected !== languageOf(from)) out.add(site.id)
+  }
+  return out
 }
 
 /**

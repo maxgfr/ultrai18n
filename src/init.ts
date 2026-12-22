@@ -7,7 +7,7 @@
 // A baseline is what makes the guard usable. Failing on every pre-existing
 // finding would mean failing on day one for reasons nobody intends to fix, so
 // today's state is frozen and only what is NEW blocks a pull request.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { CheckReport } from './check'
 import { fingerprint } from './check'
@@ -37,6 +37,8 @@ export interface InitOptions {
   ci?: boolean
   hook?: boolean
   baseline?: CheckReport
+  /** ` --from fr --to en`, as this run was scanned. */
+  languages?: string
 }
 
 export interface InitResult {
@@ -60,15 +62,12 @@ export function init(opts: InitOptions): InitResult {
 
   if (opts.ci) {
     const path = join(opts.repo, '.github/workflows/ultrai18n.yml')
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, WORKFLOW)
-    written.push(path)
+    if (mayWrite(path, workflow(opts.languages ?? ''), notes)) written.push(path)
   }
 
   if (opts.hook) {
     const path = join(opts.repo, '.git/hooks/pre-commit')
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, HOOK, { mode: 0o755 })
+    if (!mayWrite(path, hook(opts.languages ?? ''), notes, 0o755)) return { written, notes }
     written.push(path)
     notes.push('a local hook is bypassable and does not see other people\'s commits; --ci is the durable guard')
   }
@@ -76,7 +75,20 @@ export function init(opts: InitOptions): InitResult {
   return { written, notes }
 }
 
-const WORKFLOW = `name: ultrai18n
+/** A hook or a workflow someone wrote, or changed since, is theirs. */
+function mayWrite(path: string, body: string, notes: string[], mode?: number): boolean {
+  if (existsSync(path) && readFileSync(path, 'utf8') !== body) {
+    notes.push(`${path} already exists and was left as it is — merge this into it by hand:\n${body}`)
+    return false
+  }
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, body, mode ? { mode } : {})
+  return true
+}
+
+// The languages are written in: a bare `scan` detects the source again and
+// translates to English, which is another check than the one that was set up.
+const workflow = (languages: string): string => `name: ultrai18n
 
 on:
   pull_request:
@@ -97,7 +109,7 @@ jobs:
         run: npx -y skills add maxgfr/ultrai18n
 
       - name: Inventory every human-readable string
-        run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs scan --repo .
+        run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs scan --repo .${languages}
 
       # Fails on anything NOT in the frozen baseline: a new hardcoded string in
       # the old language, a locale marker left behind, a placeholder dropped.
@@ -105,7 +117,7 @@ jobs:
         run: node .agents/skills/ultrai18n/scripts/ultrai18n.mjs check --repo .
 `
 
-const HOOK = `#!/bin/sh
+const hook = (languages: string): string => `#!/bin/sh
 # Installed by \`ultrai18n init --hook\`.
 #
 # Only new findings block: the baseline in .ultrai18n/baseline.json holds what
@@ -113,7 +125,7 @@ const HOOK = `#!/bin/sh
 set -e
 ENGINE=.agents/skills/ultrai18n/scripts/ultrai18n.mjs
 [ -f "$ENGINE" ] || exit 0
-node "$ENGINE" scan --repo . >/dev/null
+node "$ENGINE" scan --repo .${languages} >/dev/null
 node "$ENGINE" check --repo . || {
   echo
   echo "ultrai18n: commit blocked. Fix the findings above, or record a justified"

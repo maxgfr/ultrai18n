@@ -13,8 +13,9 @@ import { cmdPlan, cmdTranslate, cmdTranslateApi, cmdTranslateApply, cmdApply, ru
 import { check, formatCheck, readExceptions } from './check'
 import { buildVerify, applyVerdicts, checkSemantic, formatVerifyTodo, type VerifyTodo, type VerifyResult } from './verify'
 import { refreshInventory, requirePlannedSites } from './live'
-import { contractFor, orchestrate, phaseStatuses, type PhaseName } from './orchestrate'
+import { contractFor, languageFlags, orchestrate, phaseStatuses, type PhaseName } from './orchestrate'
 import { sync, formatSync } from './sync'
+import { HELP, helpFor } from './help'
 import { init, loadBaseline, type Baseline } from './init'
 import { writeJson } from './commands'
 import type { Plan } from './plan'
@@ -32,101 +33,6 @@ import {
 import { EXCEPTION_REASONS, type Exceptions } from './check'
 import { formatProviders, resolveProvider, type ProviderOverrides } from './provider'
 import { buildTodo, explainFile, formatDialects, formatProblems, formatTodo, runCheck, viewDialects, writeTodo } from './dialects'
-
-const HELP = `ultrai18n v${VERSION} — find every human-readable string, and prove nothing was missed
-
-Usage:
-  ultrai18n scan       [--repo <dir>] [--from auto|<lang>] [--to <lang>] [--out <dir>] [--json|--summary]
-  ultrai18n census     [--repo <dir>] [--json]
-  ultrai18n sites      [--verdict <v>] [--surface <glob>] [--file <glob>] [--dup] [--json]
-                       [--audit] [--drift <inventory.json>]
-  ultrai18n catalog    [--explain <file>] [--ecosystem <id>] [--rule <id>] [--json]
-  ultrai18n lang       [--value "<text>"] [--test] [--json]
-  ultrai18n adjudicate [--out <dir>] [--batch <n>]
-  ultrai18n plan       [--out <dir>] [--mode audit|swap|i18n|sync] [--json]
-  ultrai18n translate  [--backend <k>] [--translator '<cmd>'] [--apply "<glob>"] [--json]
-                       [--provider <id>] [--model <name>] [--endpoint <url>] [--key-env <VAR>]
-  ultrai18n apply      [--write] [--out <dir>] [--json]
-  ultrai18n verify     [--apply <verdicts.json>] [--max-verify <n>] [--json]
-  ultrai18n check      [--from <lang>] [--to <lang>] [--semantic] [--new-only] [--json]
-  ultrai18n plurals    [--repo <dir>] [--out <dir>] [--apply <returns.json>] [--json]
-  ultrai18n dialects   [--explain <file>] [--check] [--propose] [--json]
-  ultrai18n sync       [--catalog <glob>] [--source-locale <lang>] [--json]
-  ultrai18n glossary   [--seed] [--list] [--json]
-  ultrai18n orchestrate [--phase <name>] [--eco] [--list]
-  ultrai18n init       [--ci] [--hook] [--baseline]
-  ultrai18n version
-
-Commands:
-  census      Account for every tracked path: scanned, empty, or skipped with a
-              reason. The denominator is \`git ls-files\`, not the walker, because
-              the walker's own exclusions are what needs auditing. Exits 1 when
-              any tracked path is unaccounted for (gate G1).
-
-  sites       Filtered views over the inventory. \`--audit\` is the odd one out
-              and the only one that gates: for every file whose extractor
-              recorded a claimRatio of 1.0 — asserting it accounted for every
-              byte — it asks whether any line holding text is covered by no
-              site. The oracle is a table of locators the extractors do not
-              share, because asking an extractor whether it found everything is
-              a tautology. Exits 1 on a contradiction.
-
-  plurals     Every plural family, with the forms its own locale selects and the
-              forms it actually has. Exits 1 when one is short — that is a wrong
-              string rendering today, not a missing translation.
-
-              \`--apply <returns.json>\` VERIFIES the pluralist phase. That phase
-              writes files itself, so its return is a claim that an edit was
-              made rather than a decision to fold in — and the join's re-scan
-              was never compared against it. This asserts each claimed family
-              now has every form its target locale selects, and fails on a
-              family handed out and never reported on.
-
-  dialects    How this repository spells its plurals: the shipped catalog plus
-              anything \`.ultrai18n/dialects.json\` declares, with the manifest
-              line supporting each. \`--propose\` writes the sites no dialect
-              claimed, for an agent to declare; \`--check\` validates what it
-              wrote, and rejects a row that cites nothing, claims nothing, or
-              re-reads a family that already worked.
-
-Translation backend (everything is overridable; --flag beats ULTRAI18N_* env
-beats .ultrai18n/config.json beats the provider preset):
-  --provider     anthropic | openai | openai-compatible  (default: anthropic)
-  --model        Defaults to the provider's SMALL tier — that is the whole point:
-                 eight short strings and a one-page contract per batch is not
-                 work a frontier model does better.
-  --endpoint     Any URL. With --provider openai-compatible this reaches Ollama,
-                 vLLM, LM Studio or a company gateway.
-  --key-env      Name of the environment variable holding the key. A localhost
-                 endpoint may have none.
-  --max-tokens   Response cap (default 4096)
-
-Options:
-  --repo <dir>   Repository root (default: cwd)
-  --out <dir>    Run directory (default: <repo>/.ultrai18n)
-  --json         Machine-readable output on stdout; human lines go to stderr
-  --to <lang>    Target language (default: en)
-  --quiet        Print only each command's VERDICT line. Never changes --json
-                 output, never suppresses an error, never changes an exit code.
-  --strict       check: make a WEAKENED CLAIM a failure — a file read without
-                 its full tier, a decision taken at low confidence, an exception
-                 with no contentHash. Widens G1/G3/G5; adds no gate id.
-  --backup       apply --write: keep each original under <out>/backup/ first.
-                 Inside the run directory on purpose — a .bak beside the source
-                 is walked by the next scan and becomes a phantom duplicate.
-  --allow-dirty  apply --write: proceed although the working tree is dirty.
-  --no-git       apply --write: proceed although this is not a git repository,
-                 and skip the dirty check. You are asserting git is not the
-                 safety net here.
-
-There is deliberately no --no-sweep. The residual sweep is what makes G2
-checkable, and a run with it disabled looks clean while proving nothing.
-
-Exit codes:
-  0  ok
-  1  a gate failed, or the command could not run
-  2  usage error, or an orchestrate phase is not ready
-`
 
 const COMMANDS = new Set([
   'dialects',
@@ -211,7 +117,7 @@ async function main(): Promise<void> {
   const p = parseArgs(process.argv.slice(2))
 
   if (p.flags.help || (!p.command && p.positional.length === 0)) {
-    process.stdout.write(HELP)
+    process.stdout.write(p.command ? helpFor(p.command) : HELP)
     process.exit(0)
   }
   if (!p.command) usage(`unknown command: ${p.positional[0]}`)
@@ -604,6 +510,7 @@ async function main(): Promise<void> {
         out,
         ci: p.flags.ci === true,
         hook: p.flags.hook === true,
+        languages: languageFlags(out),
         ...(p.flags.baseline ? { baseline: report } : {}),
       })
       if (json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')

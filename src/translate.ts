@@ -194,10 +194,20 @@ export function foldResults(results: BatchResult[], opts: FoldOptions): FoldRepo
       )
     }
 
+    // The answer to a batch that a later `plan` removed: nobody asked for it.
+    const orphaned = opts.batches !== undefined && !batch
     for (const item of result.items) {
       const group = byId.get(item.id)
-      if (!group) {
+      if (!group || orphaned) {
         report.unknown.push(item.id)
+        continue
+      }
+      if (answered.has(item.id)) {
+        report.rejected.push({
+          groupId: item.id,
+          text: item.text ?? '',
+          violations: [{ validator: 'V6', severity: 'reject', message: 'answered twice: keep one answer per item' }],
+        })
         continue
       }
       answered.add(item.id)

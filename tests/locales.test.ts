@@ -66,6 +66,13 @@ describe('a run writes in the target locale and in no other', () => {
     await scanned(all, 'en', 'pt-BR', (_r, inv) => expect(planned(inv)).toEqual(['locales/pt-BR.json']))
   })
 
+  it('leaves the entries the team translated out of the plan', async () => {
+    const en = { save: 'Save', title: 'My orders', footer: 'Prices include tax' }
+    const fr = { save: 'Enregistrer', title: 'Mes commandes', footer: 'Prices include tax' }
+    await scanned({ 'locales/en.json': en, 'locales/fr.json': fr }, 'en', 'fr', (_r, inv) =>
+      expect(plan(inv).groups.map((g) => g.text)).toEqual(['Prices include tax']))
+  })
+
   it('zh-CN to zh-TW is planned although a detector calls both Chinese', async () => {
     const zh = { title: '您保存的文件会显示在这里', action: '删除所选的文件' }
     await scanned({ 'locales/zh-CN.json': zh, 'locales/zh-TW.json': zh }, 'zh-CN', 'zh-TW', (_r, inv) =>

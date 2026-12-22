@@ -38,6 +38,23 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 const relsOf = (r: ReturnType<typeof walk>) => r.files.map((f) => f.rel)
 
 describe('walk', () => {
+  it('leaves its own run directory out, and accounts for it', () => {
+    // Tracked, or in a folder without git, each scan read the inventory of the last.
+    const repo = mkdtempSync(join(tmpdir(), 'ultrai18n-walk-own-'))
+    try {
+      mkdirSync(join(repo, 'packages/web/.ultrai18n'), { recursive: true })
+      mkdirSync(join(repo, '.ultrai18n'))
+      writeFileSync(join(repo, 'a.json'), '{"a":"Delete the file"}')
+      writeFileSync(join(repo, '.ultrai18n/inventory.json'), '{"a":"Delete the file"}')
+      writeFileSync(join(repo, 'packages/web/.ultrai18n/PLAN.json'), '{}')
+      const r = walk(repo)
+      expect(relsOf(r)).toEqual(['a.json'])
+      expect(r.skippedDirs.filter((d) => d.reason === 'own-run-files').map((d) => d.rel)).toEqual(['.ultrai18n', 'packages/web/.ultrai18n'])
+    } finally {
+      rmSync(repo, { recursive: true, force: true })
+    }
+  })
+
   it('finds SVG, because SVG is text that carries copy (delta #1)', () => {
     expect(BINARY_EXT.has('.svg')).toBe(false)
     expect(relsOf(walk(root))).toContain('src/icon.svg')

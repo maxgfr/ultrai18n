@@ -92,7 +92,7 @@ export function extractHtml(
     attrs: Record<string, string>
     /** plist only: the `<key>` most recently seen inside this `<dict>`. */
     pendingKey?: string | null
-    /** plist `<array>` only: how many values have been emitted at this level. */
+    /** plist `<array>` and Android `<string-array>`: how many values so far at this level. */
     index?: number
   }[] = []
 
@@ -210,6 +210,8 @@ export function extractHtml(
       }
       extractAttributes(tagBody, lt + 1, tag)
       const selfClosing = tagBody.trimEnd().endsWith('/')
+      const around = openStack[openStack.length - 1]
+      if (tag === 'item' && around?.tag === 'string-array') around.index = (around.index ?? 0) + 1
       if (!selfClosing) openStack.push({ tag, attrs: allAttributes(tagBody), pendingKey: null, index: 0 })
     }
 
@@ -362,9 +364,16 @@ export function extractHtml(
     if (docKind === 'qt' && top?.tag === 'numerusform') {
       return `message[${Math.max(0, messageOrdinal)}]/numerusform[${numerusOrdinal}]`
     }
+    // An Android `<string>`, whatever inline markup the text sits in. By
+    // position, a translation short of one string is compared one off from there on.
+    const string = openStack[0]?.tag === 'resources' ? openStack[1] : undefined
+    if (string?.tag === 'string' && string.attrs.name) return `string[${string.attrs.name}]`
     const parent = openStack[openStack.length - 2]
     if (!top || !parent) return null
     if (top.tag !== 'item') return null
+    if (parent.tag === 'string-array' && parent.attrs.name) {
+      return `string-array[${parent.attrs.name}]/item[${parent.index! - 1}]`
+    }
     const quantity = top.attrs.quantity
     const owner = parent.attrs.name
     if (!quantity || !owner) return null

@@ -68,6 +68,8 @@ export interface CheckReport {
   ok: boolean
   gates: Gate[]
   summary: Record<string, number>
+  /** Findings the frozen baseline accepts. They are still there. */
+  baselined?: number
   exitCode: 0 | 1
 }
 
@@ -107,11 +109,14 @@ export function check(opts: CheckOptions): CheckReport {
     gatePluralsClaimed(inventory, excused),
   ]
 
+  let baselined = 0
   if (opts.baseline) {
     for (const gate of gates) {
+      const before = gate.findings.length
       gate.findings = gate.findings.filter((f) => !opts.baseline!.has(fingerprint(gate.id, f)))
       gate.count = gate.findings.length
       gate.ok = gate.count === 0
+      baselined += before - gate.count
     }
   }
 
@@ -123,6 +128,7 @@ export function check(opts: CheckOptions): CheckReport {
     ok,
     gates,
     summary: tally(inventory),
+    ...(opts.baseline ? { baselined } : {}),
     exitCode: ok ? 0 : 1,
   }
 }
@@ -575,13 +581,17 @@ export function formatCheck(r: CheckReport): string {
       lines.push(`   … and ${gate.findings.length - shown.length} more`)
     }
   }
+  if (r.gates.some((g) => !g.ok && (g.id === 'G2' || g.id === 'G3'))) {
+    lines.push('', 'G2 and G3 list what no rule decides. Record what you ruled from the code in exceptions.json: `check --help`.')
+  }
   lines.push('')
   lines.push(
     `VERDICT  ${r.ok ? 'pass' : 'fail'} — ` +
       Object.entries(r.summary)
         .sort()
         .map(([k, v]) => `${v} ${k}`)
-        .join(', '),
+        .join(', ') +
+      (r.baselined ? `; ${r.baselined} known finding(s) accepted by baseline.json` : ''),
   )
   return lines.join('\n')
 }

@@ -39,6 +39,17 @@ export function catalogPath(file: string): CatalogPath | null {
   return null
 }
 
+/**
+ * A site's key as every locale spells it. Rails puts the locale at the root of
+ * the file (`fr: buttons: save`), and with it no key exists in two languages.
+ */
+export function catalogKey(siteKey: string, locale: string): string {
+  // Anchors are `file#pointer`, and a key may hold a `#` of its own.
+  const key = siteKey.slice(siteKey.indexOf('#') + 1)
+  const root = /^\/([^/]+)(?=\/)/.exec(key)
+  return root && root[1]!.replace(/_/g, '-').toLowerCase() === locale.toLowerCase() ? key.slice(root[0].length) : key
+}
+
 let names: Intl.DisplayNames | undefined
 function namesLanguage(code: string): boolean {
   names ??= new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' })

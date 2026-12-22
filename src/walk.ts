@@ -13,8 +13,10 @@ export const TEXT_BEARING_BINARY_EXT = new Set([
   '.docx', '.doc', '.xlsx', '.xls', '.pptx', '.ppt', '.odt', '.ods', '.odp',
   '.sqlite', '.sqlite3', '.db',
 ])
+/** Where a run and its settings live. Read as repository text, each scan would find the last one. */
+const RUN_DIR = /^(?:.*\/)?\.ultrai18n(?=\/)/
 export type WalkOptions = Pick<EngineWalkOptions, 'maxFileBytes' | 'maxFiles' | 'gitignore' | 'ignoreDirs' | 'includeLockfiles' | 'includeBinary' | 'includeOversize'>
-export type Skipped = Omit<WalkSkip, 'directory'> & { textBearing?: boolean }
+export type Skipped = Omit<WalkSkip, 'directory' | 'reason'> & { reason: WalkSkip['reason'] | 'own-run-files'; textBearing?: boolean }
 export interface WalkResult { files: WalkedFile[]; capped: boolean; skipped: Skipped[]; skippedDirs: Skipped[] }
 export function walk(root: string, opts: WalkOptions = {}): WalkResult {
   const skipped: Skipped[] = [], skippedDirs: Skipped[] = []
@@ -24,5 +26,13 @@ export function walk(root: string, opts: WalkOptions = {}): WalkResult {
     ;(directory ? skippedDirs : skipped).push(record)
   } })
   const compare = (a: { rel: string }, b: { rel: string }) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0
-  return { files: result.files.sort(compare), capped: result.capped, skipped: skipped.sort(compare), skippedDirs: skippedDirs.sort(compare) }
+  const files: WalkedFile[] = []
+  const runDirs = new Set<string>()
+  for (const file of result.files) {
+    const own = RUN_DIR.exec(file.rel)?.[0]
+    if (own === undefined) files.push(file)
+    else runDirs.add(own)
+  }
+  for (const rel of runDirs) skippedDirs.push({ rel, reason: 'own-run-files' })
+  return { files: files.sort(compare), capped: result.capped, skipped: skipped.sort(compare), skippedDirs: skippedDirs.sort(compare) }
 }

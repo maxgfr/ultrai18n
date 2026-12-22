@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { sha256 } from './identity'
 import type { Inventory, Site } from './types'
-import { catalogPath, languageOf, sameLocale } from './locale'
+import { catalogKey, catalogPath, languageOf, sameLocale } from './locale'
 import { icuProblems, placeholdersOf, tagProblems } from './placeholders'
 import { categoriesFor, renderedArguments, splitPluralKey, type Category } from './plural'
 import { isCognate } from './lang/detect'
@@ -83,7 +83,7 @@ export function sync(opts: SyncOptions): SyncReport {
   const baselineOnly = state === null
 
   const { byLocale, unnamed } = readCatalogs(opts)
-  const sourceLocale = pickSource(opts, byLocale)
+  const sourceLocale = pickSource(opts, byLocale, unnamed.size > 0)
   // Android keeps its default language in `res/values/`, which names no locale.
   if (unnamed.size && !byLocale.has(sourceLocale)) byLocale.set(sourceLocale, unnamed)
 
@@ -308,8 +308,18 @@ function readCatalogs(opts: SyncOptions): { byLocale: Map<string, Messages>; unn
       locale = byLocale.get(at.locale)!
     }
     if (!locale.has(template)) locale.set(template, new Map())
-    // Anchors are `file#pointer`, and a key may hold a `#` of its own.
-    locale.get(template)!.set(site.siteKey.slice(site.siteKey.indexOf('#') + 1), site)
+    locale.get(template)!.set(catalogKey(site.siteKey, at?.locale ?? ''), site)
+  }
+  // An empty catalog holds no text, so no site names it. It is also the one that
+  // misses everything.
+  const templates = new Set([...unnamed.keys(), ...[...byLocale.values()].flatMap((m) => [...m.keys()])])
+  for (const { file } of opts.inventory.census) {
+    if (wanted && !wanted(file)) continue
+    const at = catalogPath(file)
+    if (!at || !templates.has(at.template)) continue
+    const catalogs = byLocale.get(at.locale) ?? new Map<string, Map<string, Site>>()
+    byLocale.set(at.locale, catalogs)
+    if (!catalogs.has(at.template)) catalogs.set(at.template, new Map())
   }
   return { byLocale, unnamed }
 }
@@ -320,7 +330,7 @@ function readCatalogs(opts: SyncOptions): { byLocale: Map<string, Messages>; unn
  * Unless it is named, that is the language the scan translates FROM. After a
  * swap that language is gone from the catalogs, and the target takes its place.
  */
-function pickSource(opts: SyncOptions, byLocale: Map<string, Messages>): string {
+function pickSource(opts: SyncOptions, byLocale: Map<string, Messages>, hasUnnamed: boolean): string {
   const candidates = opts.sourceLocale
     ? [opts.sourceLocale]
     : [opts.inventory.sourceLanguage, opts.inventory.targetLanguage].filter((l): l is string => !!l)
@@ -329,6 +339,7 @@ function pickSource(opts: SyncOptions, byLocale: Map<string, Messages>): string 
     const match = found.find((l) => l.toLowerCase() === wanted.replace(/_/g, '-').toLowerCase()) ??
       found.find((l) => sameLocale(l, wanted))
     if (match) return match
+    if (hasUnnamed) return wanted
   }
   return candidates[0] ?? opts.inventory.targetLanguage
 }
@@ -476,7 +487,7 @@ function readState(path?: string): CatalogState | null {
   throw new Error(`${path} is not readable as catalog state; restore it, or delete it to record a new baseline`)
 }
 
-export function formatSync(r: SyncReport): string {
+export function formatSync(r: Omit<SyncReport, 'state'>): string {
   const lines: string[] = [`ultrai18n sync  source ${r.sourceLocale}  →  ${r.locales.join(', ') || '(no other locale found)'}`, '']
   if (r.baselineOnly) {
     lines.push(
@@ -509,11 +520,12 @@ export function formatSync(r: SyncReport): string {
     ['stale', 'the source changed after these were translated'],
     ['missing', 'no translation: the runtime shows its fallback or the key'],
     ['untranslated', 'still word for word the source'],
+    ['orphan', 'absent from the source catalog; may still be built at run time, never pruned'],
   ] as const) {
     const found = r.findings.filter((f) => f.class === kind)
     if (!found.length) continue
     lines.push('', `${kind.toUpperCase()} (${found.length}) — ${title}`)
-    for (const f of found.slice(0, 10)) lines.push(`  ${f.locale} ${f.key}: ${JSON.stringify(f.source.slice(0, 60))}`)
+    for (const f of found.slice(0, 10)) lines.push(`  ${f.locale} ${f.key}${f.source ? `: ${JSON.stringify(f.source.slice(0, 60))}` : ''}`)
     if (found.length > 10) lines.push(`  … ${found.length - 10} more, all in --json`)
   }
   const behind = (['missing', 'stale', 'untranslated'] as const)

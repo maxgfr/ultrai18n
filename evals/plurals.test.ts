@@ -175,7 +175,7 @@ describe('sync', () => {
   it('reports a locale short of a plural form, and does NOT call its extra forms orphans', () => {
     const report = sync({ repo: FIXTURE, inventory: inv, sourceLocale: 'en' })
     const incomplete = report.findings.filter((f) => f.class === 'plural-incomplete')
-    expect(incomplete.some((f) => f.locale === 'ru' && f.key === '/cart/item')).toBe(true)
+    expect(incomplete.some((f) => f.locale === 'ru' && f.key === 'src/locales/*/common.json#/cart/item')).toBe(true)
     // Russian's `_few` has no English counterpart. That is Russian being
     // Russian, not a key nobody uses.
     expect(report.findings.filter((f) => f.class === 'orphan' && /item_/.test(f.key))).toEqual([])
