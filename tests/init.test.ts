@@ -1,6 +1,7 @@
 // `init` writes in places the user owns, and what it writes runs on every commit.
 import { describe, it, expect } from 'vitest'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { init } from '../src/init'
@@ -20,6 +21,24 @@ describe('init', () => {
     expect(readFileSync(path, 'utf8')).toBe('#!/bin/sh\nnpm test\n')
     expect(result.written).toEqual([])
     expect(result.notes.join('\n')).toContain('already exists')
+  })
+
+  it('writes the hook git runs in a linked worktree', () => {
+    const repo = emptyRepo('worktree')
+    const linked = join(dir(), 'linked')
+    try {
+      writeFileSync(join(repo, 'a.txt'), 'a\n')
+      commitAll(repo)
+      expect(spawnSync('git', ['worktree', 'add', '-q', linked], { cwd: repo }).status).toBe(0)
+      expect(statSync(join(linked, '.git')).isFile()).toBe(true)
+      expect(init({ repo: linked, out: join(linked, '.ultrai18n'), hook: true }).written).toHaveLength(1)
+      expect(existsSync(join(repo, '.git/hooks/pre-commit'))).toBe(true)
+      writeFileSync(join(linked, '.git'), 'gitdir: /nowhere\n')
+      expect(() => init({ repo: linked, out: join(linked, '.ultrai18n'), hook: true })).toThrow(/not a working tree git can read/)
+    } finally {
+      removeRepo(repo)
+      removeRepo(linked)
+    }
   })
 
   it('checks the languages this run was scanned with', () => {

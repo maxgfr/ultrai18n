@@ -98,8 +98,10 @@ export function sync(opts: SyncOptions): SyncReport {
   // The record names the file whatever the number of files, or the day a second
   // one is added every key has a new name and what was stale is forgotten.
   const names = new Map<Site, string>()
+  const former = new Map<string, string>()
   for (const [name, site] of flatten(sourceCatalogs, true)) {
     names.set(site, name)
+    if (site.formerKey) former.set(name, `${name.slice(0, name.indexOf('#'))}#${catalogKey(site.formerKey, sourceLocale)}`)
     nextState.keys[name] = { srcHash: hash(site.value), locales: {} }
   }
 
@@ -108,7 +110,8 @@ export function sync(opts: SyncOptions): SyncReport {
   const moved = (key: string, locale: string, from: string, to: string): boolean => {
     const srcHash = hash(from)
     const tgtHash = hash(to)
-    const record = (state?.keys[key] ?? state?.keys[key.slice(key.indexOf('#') + 1)])?.locales[locale]
+    const recorded = (k: string) => state?.keys[k] ?? state?.keys[k.slice(k.indexOf('#') + 1)]
+    const record = (recorded(key) ?? recorded(former.get(key) ?? key))?.locales[locale]
     const answersTo = record?.tgtHash === tgtHash ? record.srcHashAtTranslation : srcHash
     const entry = (nextState.keys[key] ??= { srcHash, locales: {} })
     entry.locales[locale] = { tgtHash, srcHashAtTranslation: answersTo }

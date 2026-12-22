@@ -213,6 +213,8 @@ export interface Site {
    * performs on content.
    */
   siteKey: string
+  /** The siteKey an earlier version gave this site: what a repository recorded under it still counts. */
+  formerKey?: string
   /** sha1(NFC(value)). Answers "has this changed since it was adjudicated". */
   contentHash: string
   /** Normalized, case-PRESERVED. Groups duplicated copy across files. */

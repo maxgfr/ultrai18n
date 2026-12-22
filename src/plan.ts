@@ -140,6 +140,12 @@ export interface PlanOptions {
   adjudications?: Map<string, Adjudication>
 }
 
+/** The ruling on a site, under the anchor it has or the one it had. */
+export function rulingOf(site: Site, adjudications: Map<string, Adjudication>): Adjudication | undefined {
+  const ruling = adjudications.get(site.siteKey) ?? (site.formerKey ? adjudications.get(site.formerKey) : undefined)
+  return ruling && { ...ruling, siteId: site.id }
+}
+
 /**
  * Has this hazard been fully and currently ruled on?
  *
@@ -161,7 +167,7 @@ function rulingFor(
   for (const id of members) {
     const site = byId.get(id)
     if (!site) return 'open'
-    const ruling = adjudications.get(site.siteKey)
+    const ruling = rulingOf(site, adjudications)
     if (!ruling) return 'open'
     if (ruling.contentHash !== site.contentHash) {
       stale.push({

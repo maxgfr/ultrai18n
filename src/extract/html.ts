@@ -115,6 +115,7 @@ export function extractHtml(
     container: Container,
     prefix?: string,
     suffix?: string,
+    formerPath?: string,
   ): void => {
     const span: Span = { start: map.byteOf(startChar), end: map.byteOf(endChar) }
     const valueSpan: Span = quote
@@ -125,6 +126,7 @@ export function extractHtml(
     sites.push({
       file,
       path,
+      ...(formerPath !== undefined ? { formerPath } : {}),
       kind,
       span,
       valueSpan,
@@ -275,14 +277,18 @@ export function extractHtml(
     if (!isSvgText && !/\p{L}{2,}/u.test(chunk)) return
 
     const qualified = resourcePath()
+    // Android strings were numbered before they were named. They still take a
+    // number, or every comment and attribute after them would change its own.
+    const named = qualified !== null && /^string(?:-array)?\[/.test(qualified)
     for (const match of chunk.matchAll(/\S[^\n]*\S|\S/g)) {
       const body = match[0]
       if (!/\p{L}{2,}/u.test(body)) continue
       // Template interpolation is an expression, not text.
       if (/^\{\{[^}]*\}\}$|^\{[^}]*\}$|^<%.*%>$/.test(body.trim())) continue
       const from = at + (match.index ?? 0)
+      const numbered = qualified === null || named ? `${enclosing || 'root'}/text[${index++}]` : undefined
       push(
-        qualified ?? `${enclosing || 'root'}/text[${index++}]`,
+        qualified ?? numbered!,
         'prose-run',
         from,
         from + body.length,
@@ -293,6 +299,9 @@ export function extractHtml(
           element: enclosing,
           ...(declaredUntranslatable() ? { untranslatable: true } : {}),
         },
+        undefined,
+        undefined,
+        named ? numbered : undefined,
       )
     }
   }

@@ -32,6 +32,8 @@ export interface RawSite {
   file: string
   /** Structural path within the file — the siteKey's second half. Never the value. */
   path: string
+  /** The path an earlier version gave this site, when it gave another one. */
+  formerPath?: string
   kind: SiteKind
   /** Byte offsets of the raw slice, delimiters included. */
   span: Span

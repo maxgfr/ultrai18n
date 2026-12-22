@@ -13,6 +13,7 @@ import type { Inventory, Site } from './types'
 import { runCensus } from './census'
 import { localeLanguage, sameLocale } from './locale'
 import { slugify } from './extract/markdown'
+import { bracesNotRead } from './interpolation'
 import { danglingSidecarKeys, type PluralFamily } from './plural'
 import { readStructuralReturns, unverifiedStructural } from './plural/verify'
 
@@ -70,6 +71,8 @@ export interface CheckReport {
   summary: Record<string, number>
   /** Findings the frozen baseline accepts. They are still there. */
   baselined?: number
+  /** What still counts but should be recorded again. */
+  notes?: string[]
   exitCode: 0 | 1
 }
 
@@ -94,7 +97,9 @@ export interface CheckOptions {
 
 export function check(opts: CheckOptions): CheckReport {
   const { repo, inventory } = opts
-  const exceptions = opts.exceptions ?? { entries: [] }
+  const notes: string[] = []
+  const formerKeys = new Map(inventory.sites.flatMap((s) => (s.formerKey ? [[s.siteKey, s.formerKey] as const] : [])))
+  const exceptions = underCurrentKeys(opts.exceptions ?? { entries: [] }, inventory, notes)
   const excused = new Map(exceptions.entries.map((e) => [e.siteKey, e]))
   const minConfidence = opts.confidence ?? 0.7
 
@@ -110,14 +115,29 @@ export function check(opts: CheckOptions): CheckReport {
   ]
 
   let baselined = 0
+  let formerly = 0
   if (opts.baseline) {
+    const accepts = (gate: string, f: Finding): boolean => {
+      if (opts.baseline!.has(fingerprint(gate, f))) return true
+      const former = f.siteKey && formerKeys.get(f.siteKey)
+      if (!former || !opts.baseline!.has(fingerprint(gate, { ...f, siteKey: former }))) return false
+      formerly++
+      return true
+    }
     for (const gate of gates) {
       const before = gate.findings.length
-      gate.findings = gate.findings.filter((f) => !opts.baseline!.has(fingerprint(gate.id, f)))
+      gate.findings = gate.findings.filter((f) => !accepts(gate.id, f))
       gate.count = gate.findings.length
       gate.ok = gate.count === 0
       baselined += before - gate.count
     }
+  }
+
+  if (formerly) {
+    notes.push(
+      `baseline.json: ${formerly} finding(s) are accepted under the anchor an earlier version gave Android strings. ` +
+        'Moving such a string would lose it; freeze them by name with `init --baseline`.',
+    )
   }
 
   const ok = gates.every((g) => g.ok)
@@ -129,8 +149,22 @@ export function check(opts: CheckOptions): CheckReport {
     gates,
     summary: tally(inventory),
     ...(opts.baseline ? { baselined } : {}),
+    ...(notes.length ? { notes } : {}),
     exitCode: ok ? 0 : 1,
   }
+}
+
+/** Exceptions written under an anchor that has changed since, moved to the one the site has now. */
+function underCurrentKeys(exceptions: Exceptions, inv: Inventory, notes: string[]): Exceptions {
+  const current = new Set(inv.sites.map((s) => s.siteKey))
+  const renamed = new Map(inv.sites.flatMap((s) => (s.formerKey ? [[s.formerKey, s.siteKey] as const] : [])))
+  const entries = exceptions.entries.map((entry) => {
+    const now = current.has(entry.siteKey) ? undefined : renamed.get(entry.siteKey)
+    if (!now) return entry
+    notes.push(`exceptions.json: ${entry.siteKey} is now ${now}. The exception still applies; write the new anchor.`)
+    return { ...entry, siteKey: now }
+  })
+  return { ...exceptions, entries }
 }
 
 export function fingerprint(gate: string, f: Finding): string {
@@ -431,6 +465,9 @@ function gateCoherence(inv: Inventory, repo: string): Gate {
     }
   }
 
+  // A catalog whose braces the library in use does not read.
+  findings.push(...bracesNotRead(repo, inv))
+
   // A plural family that does not have the forms its own locale selects.
   //
   // Unlike every other check here, this one does not need a translation to have
@@ -584,6 +621,7 @@ export function formatCheck(r: CheckReport): string {
   if (r.gates.some((g) => !g.ok && (g.id === 'G2' || g.id === 'G3'))) {
     lines.push('', 'G2 and G3 list what no rule decides. Record what you ruled from the code in exceptions.json: `check --help`.')
   }
+  if (r.notes) lines.push('', ...r.notes)
   lines.push('')
   lines.push(
     `VERDICT  ${r.ok ? 'pass' : 'fail'} — ` +

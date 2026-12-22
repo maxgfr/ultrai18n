@@ -7,8 +7,9 @@
 // A baseline is what makes the guard usable. Failing on every pre-existing
 // finding would mean failing on day one for reasons nobody intends to fix, so
 // today's state is frozen and only what is NEW blocks a pull request.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import type { CheckReport } from './check'
 import { fingerprint } from './check'
 
@@ -66,13 +67,25 @@ export function init(opts: InitOptions): InitResult {
   }
 
   if (opts.hook) {
-    const path = join(opts.repo, '.git/hooks/pre-commit')
+    const path = join(gitDir(opts.repo), 'hooks/pre-commit')
     if (!mayWrite(path, hook(opts.languages ?? ''), notes, 0o755)) return { written, notes }
     written.push(path)
     notes.push('a local hook is bypassable and does not see other people\'s commits; --ci is the durable guard')
   }
 
   return { written, notes }
+}
+
+/**
+ * Where git reads its hooks. In a linked worktree or a submodule `.git` is a
+ * file that points elsewhere, and all the worktrees share one set of hooks.
+ */
+function gitDir(repo: string): string {
+  const dotGit = join(repo, '.git')
+  if (!statSync(dotGit, { throwIfNoEntry: false })?.isFile()) return dotGit
+  const r = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: repo, encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`${repo} is not a working tree git can read: ${(r.stderr || String(r.error)).trim()}`)
+  return resolve(repo, r.stdout.trim())
 }
 
 /** A hook or a workflow someone wrote, or changed since, is theirs. */

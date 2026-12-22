@@ -187,6 +187,7 @@ export function classify(raw: RawSite, opts: ClassifyOptions): Site {
   return {
     id: siteId(siteKey),
     siteKey,
+    ...(raw.formerPath !== undefined ? { formerKey: anchor(raw.file, raw.formerPath) } : {}),
     contentHash: contentHash(raw.value),
     dupKey: dupKey(raw.value),
     file: raw.file,
