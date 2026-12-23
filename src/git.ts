@@ -8,14 +8,23 @@
 // Only `--write` is guarded. A dry run mutates nothing, and guarding it would
 // be theatre.
 import { spawnSync } from 'node:child_process'
+import { isAbsolute, relative, sep } from 'node:path'
 
 export type GitState =
   | { kind: 'clean' }
   | { kind: 'dirty'; paths: string[] }
   | { kind: 'not-a-repo' }
 
-export function gitState(repo: string): GitState {
-  const out = spawnSync('git', ['status', '--porcelain'], {
+/**
+ * `runDir` is left out of the answer: `scan` and `plan` have just written it,
+ * so counting it would make every run its own reason to refuse.
+ */
+export function gitState(repo: string, runDir?: string): GitState {
+  const rel = runDir === undefined ? '' : relative(repo, runDir)
+  // git refuses a pathspec outside the work tree, and has nothing to say there.
+  const inside = rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
+  const pathspec = inside ? ['--', ':(top)', `:(exclude,literal)${rel.split(sep).join('/')}`] : []
+  const out = spawnSync('git', ['status', '--porcelain', ...pathspec], {
     cwd: repo,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
@@ -31,6 +40,8 @@ export function gitState(repo: string): GitState {
 export interface GuardOptions {
   allowDirty: boolean
   noGit: boolean
+  /** The run directory, when it may sit inside the repository. */
+  runDir?: string
 }
 
 export type GuardResult =
@@ -44,7 +55,7 @@ export type GuardResult =
  * command that could not run.
  */
 export function guardWorkingTree(repo: string, opts: GuardOptions): GuardResult {
-  const state = gitState(repo)
+  const state = gitState(repo, opts.runDir)
 
   if (opts.noGit) {
     // The user has asserted git is not the safety net here, so neither check

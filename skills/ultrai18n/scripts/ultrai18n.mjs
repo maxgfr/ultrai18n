@@ -11957,9 +11957,9 @@ function csharpWithinBefore(line2, at) {
   for (let i2 = blank22(at); i2 > min; i2 = blank22(i2)) {
     const colons = line2.startsWith("::", i2 - 2);
     if (line2[i2 - 1] !== "." && !colons) break;
-    const sep10 = colons ? "::" : ".";
-    if (segs.length) segs.unshift(sep10);
-    const end = blank22(i2 - sep10.length);
+    const sep102 = colons ? "::" : ".";
+    if (segs.length) segs.unshift(sep102);
+    const end = blank22(i2 - sep102.length);
     let start2 = end;
     while (start2 > min && /\w/.test(line2[start2 - 1])) start2--;
     if (start2 === end || start2 === min && min > 0) return void 0;
@@ -16621,9 +16621,9 @@ function importPagerankFor(scan22) {
     const known = new Set(ids);
     const edges = [];
     for (const pair of importPairsFor(scan22)) {
-      let sep10 = pair.indexOf("|");
-      while (sep10 !== -1 && !(known.has(pair.slice(0, sep10)) && known.has(pair.slice(sep10 + 1)))) sep10 = pair.indexOf("|", sep10 + 1);
-      if (sep10 !== -1) edges.push({ from: pair.slice(0, sep10), to: pair.slice(sep10 + 1), kind: "import", weight: 1 });
+      let sep102 = pair.indexOf("|");
+      while (sep102 !== -1 && !(known.has(pair.slice(0, sep102)) && known.has(pair.slice(sep102 + 1)))) sep102 = pair.indexOf("|", sep102 + 1);
+      if (sep102 !== -1) edges.push({ from: pair.slice(0, sep102), to: pair.slice(sep102 + 1), kind: "import", weight: 1 });
     }
     c2.importPagerank = pagerankOf(ids, edges);
   }
@@ -41180,11 +41180,11 @@ function resolvePositional(positional, read2) {
   }));
 }
 function suffixPattern(read2, separators) {
-  const sep10 = `[${separators.map(escape).join("")}]`;
+  const sep11 = `[${separators.map(escape).join("")}]`;
   const infix = read2.ordinalInfix?.length ? `(?:${read2.ordinalInfix.map((o) => `${escape(o)}`).join("|")})` : null;
   const tokens = Object.keys(read2.tokens ?? {}).map(escape).join("|");
   const numeric = read2.order ? "|\\d+" : "";
-  return new RegExp(`^(.*?)${sep10}${infix ? `(${infix}${sep10})?` : "()?"}(${tokens}${numeric})$`);
+  return new RegExp(`^(.*?)${sep11}${infix ? `(${infix}${sep11})?` : "()?"}(${tokens}${numeric})$`);
 }
 function render(template, selector, token) {
   return template ? template.replace("{token}", token) : selector;
@@ -44896,8 +44896,12 @@ orchestrator folds your results and the engine writes the files by byte offset.
 
 // src/git.ts
 import { spawnSync as spawnSync5 } from "child_process";
-function gitState(repo) {
-  const out2 = spawnSync5("git", ["status", "--porcelain"], {
+import { isAbsolute as isAbsolute11, relative as relative11, sep as sep10 } from "path";
+function gitState(repo, runDir2) {
+  const rel2 = runDir2 === void 0 ? "" : relative11(repo, runDir2);
+  const inside = rel2 !== "" && rel2 !== ".." && !rel2.startsWith(`..${sep10}`) && !isAbsolute11(rel2);
+  const pathspec = inside ? ["--", ":(top)", `:(exclude,literal)${rel2.split(sep10).join("/")}`] : [];
+  const out2 = spawnSync5("git", ["status", "--porcelain", ...pathspec], {
     cwd: repo,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024
@@ -44907,7 +44911,7 @@ function gitState(repo) {
   return paths.length ? { kind: "dirty", paths } : { kind: "clean" };
 }
 function guardWorkingTree(repo, opts) {
-  const state = gitState(repo);
+  const state = gitState(repo, opts.runDir);
   if (opts.noGit) {
     return { ok: true, state: state.kind, bypassedBy: "no-git" };
   }
@@ -45518,7 +45522,8 @@ function cmdApply(repo, out2, flags2) {
   if (write) {
     const guard = guardWorkingTree(repo, {
       allowDirty: flags2.allowDirty === true,
-      noGit: flags2.noGit === true
+      noGit: flags2.noGit === true,
+      runDir: dirs.root
     });
     if (!guard.ok) throw new Error(guard.message);
     vcs = { state: guard.state, bypassedBy: guard.bypassedBy };

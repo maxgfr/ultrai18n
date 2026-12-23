@@ -719,6 +719,7 @@ export function cmdApply(repo: string, out: string, flags: ApplyFlags) {
     const guard = guardWorkingTree(repo, {
       allowDirty: flags.allowDirty === true,
       noGit: flags.noGit === true,
+      runDir: dirs.root,
     })
     if (!guard.ok) throw new Error(guard.message)
     vcs = { state: guard.state, bypassedBy: guard.bypassedBy }

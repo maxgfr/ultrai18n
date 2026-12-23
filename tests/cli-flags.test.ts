@@ -56,6 +56,30 @@ describe('the working-tree guard', () => {
     spawnSync('git', ['checkout', '--', '.'], { cwd: repo })
   })
 
+  it('does not count the run directory that scan and plan have just written', () => {
+    const runDir = join(repo, '.ultrai18n')
+    const outside = mkdtempSync(join(tmpdir(), 'ultrai18n-out-'))
+    mkdirSync(runDir)
+    writeFileSync(join(runDir, 'inventory.json'), '{}')
+    try {
+      const opts = { allowDirty: false, noGit: false }
+      expect(guardWorkingTree(repo, { ...opts, runDir }).ok).toBe(true)
+      // Anything else that is dirty still stops the write, wherever the run is.
+      expect(guardWorkingTree(repo, { ...opts, runDir: outside }).ok).toBe(false)
+      writeFileSync(join(repo, 'src/new.ts'), 'export {}\n')
+      const g = guardWorkingTree(repo, { ...opts, runDir })
+      expect(g.ok).toBe(false)
+      if (!g.ok) {
+        expect(g.message).toContain('src/')
+        expect(g.message).not.toContain('.ultrai18n')
+      }
+    } finally {
+      rmSync(runDir, { recursive: true, force: true })
+      rmSync(outside, { recursive: true, force: true })
+      rmSync(join(repo, 'src/new.ts'), { force: true })
+    }
+  })
+
   it('refuses a directory git does not track, unless --no-git', () => {
     const bare = mkdtempSync(join(tmpdir(), 'ultrai18n-bare-'))
     try {
