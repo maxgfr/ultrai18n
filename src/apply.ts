@@ -87,7 +87,18 @@ export interface ApplyOptions {
 }
 
 export type SiteOutcome =
-  | { id: string; status: 'applied'; file: string; recovered: boolean; inserted?: boolean }
+  | {
+      id: string
+      status: 'applied'
+      file: string
+      /** Where the site was when it was scanned. */
+      line: number
+      /** The text it replaces; null for a new key. */
+      before: string | null
+      after: string
+      recovered: boolean
+      inserted?: boolean
+    }
   | { id: string; status: 'skipped'; file: string; why: string }
   | { id: string; status: 'refused'; file: string; why: string }
 
@@ -269,6 +280,9 @@ export function apply(opts: ApplyOptions): ApplyReport {
         id: p.id,
         status: 'applied',
         file,
+        line: p.site.line,
+        before: p.inserted ? null : p.site.value,
+        after: p.intended,
         recovered: p.recovered,
         ...(p.inserted ? { inserted: true } : {}),
       })
@@ -597,7 +611,7 @@ function buildInsertion(repo: string, site: Site, insertions: Insertion[]): Patc
     start: site.span.end,
     end: site.span.end,
     replacement: Buffer.from(entries.join(''), 'utf8'),
-    intended: ordered.map((i) => i.text).join(' / '),
+    intended: ordered.map((i) => `${i.key}: ${i.text}`).join('\n'),
     recovered: false,
     id: patch_id(site.id, ordered),
     writes: ordered.length,
@@ -698,6 +712,24 @@ function digest(buf: Buffer): string {
   return createHash('sha256').update(buf).digest('hex').slice(0, 16)
 }
 
+/** Changes shown before the rest is left to --json: enough to judge, not a flood. */
+const SHOWN_CHANGES = 50
+
+/** What a dry run would change, file by file, each text before and after. */
+function formatChanges(r: ApplyReport): string[] {
+  const changes = r.outcomes.filter((o) => o.status === 'applied').sort((a, b) =>
+    a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1,
+  )
+  const lines: string[] = []
+  for (const c of changes.slice(0, SHOWN_CHANGES)) {
+    lines.push('', `  ${c.file}:${c.line}`)
+    for (const l of c.before?.split('\n') ?? []) lines.push(`    - ${l}`)
+    for (const l of c.after.split('\n')) lines.push(`    + ${l}`)
+  }
+  if (changes.length > SHOWN_CHANGES) lines.push('', `  … ${changes.length - SHOWN_CHANGES} more, all in --json`)
+  return lines
+}
+
 export function formatApply(r: ApplyReport): string {
   const head = r.write
     ? `ultrai18n apply: ${r.ok ? '✓' : '✗'} ${r.sites.applied}/${r.sites.total} applied, ${r.drift.hard} drift, ${r.files.written} files`
@@ -712,6 +744,7 @@ export function formatApply(r: ApplyReport): string {
     if (o.status === 'applied') continue
     lines.push(`  ${o.status === 'refused' ? '✗' : '·'} ${o.file}  ${o.id}  ${o.why}`)
   }
+  if (!r.write) lines.push(...formatChanges(r))
   if (r.backups.length) lines.push(`  ${r.backups.length} original(s) kept before writing`)
   if (r.vcs?.bypassedBy) {
     // On the report as well as here: a bypassed safety check that lives only in

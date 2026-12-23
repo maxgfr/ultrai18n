@@ -84,7 +84,8 @@ The semantic gate checks unique worklist coverage and the reviewed bytes, not st
 
 Accepted translations answer the plan they were made for. A `scan` that found other text asks for a
 new `plan`, and `apply` refuses to write until `translate --apply` ran on it, so an old translation
-never lands on a sentence that has changed. Without `--write`, `apply` writes nothing at all;
+never lands on a sentence that has changed. Without `--write`, `apply` writes nothing at all
+and shows each text before and after, by file and line (the first 50; all of them with `--json`);
 `APPLY.json` records the last write. `--backup` keeps every earlier copy.
 
 ## Proving it

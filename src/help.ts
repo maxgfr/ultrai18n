@@ -107,9 +107,9 @@ export const COMMAND_HELP: Record<string, CommandHelp> = {
   apply: {
     usage: 'apply [--write] [--backup] [--allow-dirty] [--no-git] [--no-recover]',
     about:
-      'Show what the accepted translations would change. With --write, change the files and record it\n' +
-      'in <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan made since\n' +
-      '`translate --apply` changed the text those translations answer.\n' +
+      'Show each text the accepted translations would change, before and after. With --write, change the\n' +
+      'files and record it in <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan\n' +
+      'made since `translate --apply` changed the text those translations answer.\n' +
       'It lists the planned groups that have no accepted translation and keep the source text.',
     flags: [
       ['--write', 'write the files; refused on a dirty or untracked tree'],

@@ -43940,6 +43940,9 @@ function apply(opts) {
         id: p.id,
         status: "applied",
         file,
+        line: p.site.line,
+        before: p.inserted ? null : p.site.value,
+        after: p.intended,
         recovered: p.recovered,
         ...p.inserted ? { inserted: true } : {}
       });
@@ -44140,7 +44143,7 @@ ${indent}${ins.key}: "${escaped}"`;
     start: site3.span.end,
     end: site3.span.end,
     replacement: Buffer.from(entries.join(""), "utf8"),
-    intended: ordered2.map((i2) => i2.text).join(" / "),
+    intended: ordered2.map((i2) => `${i2.key}: ${i2.text}`).join("\n"),
     recovered: false,
     id: patch_id(site3.id, ordered2),
     writes: ordered2.length,
@@ -44213,6 +44216,20 @@ function usesUnicodeEscapes(buf) {
 function digest(buf) {
   return createHash5("sha256").update(buf).digest("hex").slice(0, 16);
 }
+var SHOWN_CHANGES = 50;
+function formatChanges(r) {
+  const changes = r.outcomes.filter((o) => o.status === "applied").sort(
+    (a, b) => a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1
+  );
+  const lines = [];
+  for (const c2 of changes.slice(0, SHOWN_CHANGES)) {
+    lines.push("", `  ${c2.file}:${c2.line}`);
+    for (const l of c2.before?.split("\n") ?? []) lines.push(`    - ${l}`);
+    for (const l of c2.after.split("\n")) lines.push(`    + ${l}`);
+  }
+  if (changes.length > SHOWN_CHANGES) lines.push("", `  \u2026 ${changes.length - SHOWN_CHANGES} more, all in --json`);
+  return lines;
+}
 function formatApply(r) {
   const head = r.write ? `ultrai18n apply: ${r.ok ? "\u2713" : "\u2717"} ${r.sites.applied}/${r.sites.total} applied, ${r.drift.hard} drift, ${r.files.written} files` : `ultrai18n apply: dry-run \u2014 would apply ${r.sites.applied}/${r.sites.total}, ${r.drift.hard} drift (pass --write)`;
   const lines = [head];
@@ -44225,6 +44242,7 @@ function formatApply(r) {
     if (o.status === "applied") continue;
     lines.push(`  ${o.status === "refused" ? "\u2717" : "\xB7"} ${o.file}  ${o.id}  ${o.why}`);
   }
+  if (!r.write) lines.push(...formatChanges(r));
   if (r.backups.length) lines.push(`  ${r.backups.length} original(s) kept before writing`);
   if (r.vcs?.bypassedBy) {
     lines.push(`  ! working tree was ${r.vcs.state} and the guard was bypassed by --${r.vcs.bypassedBy}`);
@@ -47604,7 +47622,7 @@ var COMMAND_HELP = {
   },
   apply: {
     usage: "apply [--write] [--backup] [--allow-dirty] [--no-git] [--no-recover]",
-    about: "Show what the accepted translations would change. With --write, change the files and record it\nin <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan made since\n`translate --apply` changed the text those translations answer.\nIt lists the planned groups that have no accepted translation and keep the source text.",
+    about: "Show each text the accepted translations would change, before and after. With --write, change the\nfiles and record it in <out>/APPLY.json; without, nothing is written. Refused when a scan or a plan\nmade since `translate --apply` changed the text those translations answer.\nIt lists the planned groups that have no accepted translation and keep the source text.",
     flags: [
       ["--write", "write the files; refused on a dirty or untracked tree"],
       ["--backup", "keep the originals under <out>/backup/; an earlier copy is kept as <name>.~1~"],

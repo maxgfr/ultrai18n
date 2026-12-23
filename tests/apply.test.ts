@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { scan } from '../src/scan'
-import { apply } from '../src/apply'
+import { apply, formatApply } from '../src/apply'
 import { escapeFor, unescapeFor, type HostSyntax } from '../src/escape'
 import type { Inventory } from '../src/types'
 
@@ -186,6 +186,15 @@ describe('safety', () => {
     const report = apply({ repo, inventory: inv, translations: [{ id: site.id, text: 'Hello' }] })
     expect(report.sites.applied).toBe(1)
     expect(read('a.ts')).toBe("export const a = 'Bonjour'\n")
+  })
+
+  it('shows each text before and after on a dry run, and only there', async () => {
+    write('a.ts', "\nexport const a = 'Bonjour'\n")
+    const inv = await scan({ repo, from: 'fr', to: 'en' })
+    const site = inv.sites.find((s) => s.value === 'Bonjour')!
+    const run = { repo, inventory: inv, translations: [{ id: site.id, text: 'Hello' }] }
+    expect(formatApply(apply(run))).toContain('  a.ts:2\n    - Bonjour\n    + Hello\n')
+    expect(formatApply(apply({ ...run, write: true }))).not.toContain('+ Hello')
   })
 
   it('refuses a site whose text has vanished, rather than writing at a stale offset', async () => {
