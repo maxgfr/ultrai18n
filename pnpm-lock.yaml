@@ -9,11 +9,11 @@ importers:
   .:
     devDependencies:
       '@maxgfr/codeindex':
-        specifier: 2.32.6
-        version: 2.32.6
+        specifier: 2.32.7
+        version: 2.32.7
       '@maxgfr/webindex':
-        specifier: https://codeload.github.com/maxgfr/webindex/tar.gz/6b88848532bb11f22a0f5624803942eb2799faf0
-        version: webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/6b88848532bb11f22a0f5624803942eb2799faf0
+        specifier: https://codeload.github.com/maxgfr/webindex/tar.gz/20b36499ad268452b6191bc2510403c59335d316
+        version: webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/20b36499ad268452b6191bc2510403c59335d316
       '@semantic-release/changelog':
         specifier: ^6.0.3
         version: 6.0.3(semantic-release@24.2.9(typescript@5.9.3))
@@ -228,8 +228,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@maxgfr/codeindex@2.32.6':
-    resolution: {integrity: sha512-mvRYRf0R2EJgQ33b9ZETwQJ6dmkox1n6xFjvYzHFCP7O2HZ8XO3oFRQYgAyMBEL7D9s9g8hEBQTDxuPDCo1ZQw==}
+  '@maxgfr/codeindex@2.32.7':
+    resolution: {integrity: sha512-pgH+x5+/L3LRK+Vx5lGObT38tgmvNqJOcweGODf8M8Z0kTWexZt5TDxlzPFVFfO4G3drDUdPhlcY+zSCxXyQkA==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -2012,9 +2012,9 @@ packages:
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
 
-  webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/6b88848532bb11f22a0f5624803942eb2799faf0:
-    resolution: {tarball: https://codeload.github.com/maxgfr/webindex/tar.gz/6b88848532bb11f22a0f5624803942eb2799faf0}
-    version: 1.42.6
+  webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/20b36499ad268452b6191bc2510403c59335d316:
+    resolution: {tarball: https://codeload.github.com/maxgfr/webindex/tar.gz/20b36499ad268452b6191bc2510403c59335d316}
+    version: 1.43.0
     engines: {node: '>=18'}
     hasBin: true
 
@@ -2170,7 +2170,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@maxgfr/codeindex@2.32.6': {}
+  '@maxgfr/codeindex@2.32.7': {}
 
   '@octokit/auth-token@6.0.0': {}
 
@@ -3720,7 +3720,7 @@ snapshots:
 
   web-worker@1.5.0: {}
 
-  webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/6b88848532bb11f22a0f5624803942eb2799faf0: {}
+  webindex@https://codeload.github.com/maxgfr/webindex/tar.gz/20b36499ad268452b6191bc2510403c59335d316: {}
 
   which@2.0.2:
     dependencies:
