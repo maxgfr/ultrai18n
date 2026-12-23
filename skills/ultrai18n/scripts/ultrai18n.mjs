@@ -5,7 +5,7 @@ import { mkdirSync as mkdirSync10, writeFileSync as writeFileSync12 } from "fs";
 import { join as join48, resolve as resolve15 } from "path";
 
 // src/version.ts
-var VERSION = "1.4.9";
+var VERSION = "1.4.10";
 
 // src/census.ts
 import { spawnSync as spawnSync3 } from "child_process";

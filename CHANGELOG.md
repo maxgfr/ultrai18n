@@ -1,3 +1,10 @@
+## [1.4.10](https://github.com/maxgfr/ultrai18n/compare/v1.4.9...v1.4.10) (2026-12-23)
+
+
+### Bug Fixes
+
+* **engine:** update shared engines and maintenance tool ([e401842](https://github.com/maxgfr/ultrai18n/commit/e401842bf16f29072bb9b1ab22e456a9af10d7c9))
+
 ## [1.4.9](https://github.com/maxgfr/ultrai18n/compare/v1.4.8...v1.4.9) (2026-12-22)
 
 
