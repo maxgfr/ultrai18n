@@ -1,3 +1,11 @@
+## [1.4.11](https://github.com/maxgfr/ultrai18n/compare/v1.4.10...v1.4.11) (2026-12-23)
+
+
+### Bug Fixes
+
+* let apply --write run on a clean tree after a scan ([1b3c5a1](https://github.com/maxgfr/ultrai18n/commit/1b3c5a1bb6a98fc79c6569853cd62a51ecce1a97))
+* show each text before and after in an apply dry run ([b6c4380](https://github.com/maxgfr/ultrai18n/commit/b6c438030da49b518c4d8c2d33670e95d0a1a83e))
+
 ## [1.4.10](https://github.com/maxgfr/ultrai18n/compare/v1.4.9...v1.4.10) (2026-12-23)
 
 
