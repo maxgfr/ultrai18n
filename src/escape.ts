@@ -23,6 +23,7 @@ export type HostSyntax =
   | 'html-text'
   | 'html-attr'
   | 'css-comment'
+  | 'css-string'
   | 'line-comment'
   | 'block-comment'
   | 'po-string'
@@ -90,7 +91,7 @@ export function syntaxFor(site: {
       if (site.kind === 'comment') return 'block-comment'
       return 'html-text'
     case 'css':
-      return site.kind === 'comment' ? 'css-comment' : 'js-double'
+      return site.kind === 'comment' ? 'css-comment' : 'css-string'
     case 'text':
       return 'plain'
     case 'po':
@@ -162,7 +163,7 @@ const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g
  * decoding both sides.
  */
 export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>([
-  'md-text', 'html-text', 'html-attr', 'ftl-pattern', 'toml-multi-basic',
+  'md-text', 'html-text', 'html-attr', 'ftl-pattern', 'toml-multi-basic', 'css-string',
 ])
 
 /**
@@ -234,6 +235,11 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       return opts.quote === "'"
         ? text.replace(BARE_AMPERSAND, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;')
         : text.replace(BARE_AMPERSAND, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+    case 'css-string':
+      // The site holds the escapes as written: `\2192` is an arrow, not text.
+      return text
+        .replace(/\\[\s\S]|["']/g, (m) => (m === (opts.quote ?? '"') ? '\\' + m : m))
+        .replace(/\r?\n/g, '\\a ')
     case 'css-comment':
     case 'block-comment':
       // `*/` inside a block comment terminates it early and the rest of the
@@ -504,6 +510,8 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
         : text
     case 'md-text':
       return text.replace(/^(\s*)\\([#>*+-])/, '$1$2').replace(/^(\s*\d{1,9})\\([.)])/, '$1$2')
+    case 'css-string':
+      return text.replace(/\\a /g, '\n').replace(/\\(["'])/g, '$1')
     case 'css-comment':
     case 'block-comment':
       return text.replace(/\*\\\//g, '*/')

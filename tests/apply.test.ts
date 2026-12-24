@@ -181,6 +181,12 @@ describe('escaping', () => {
     )
   })
 
+  it('keeps the escapes of a CSS string', async () => {
+    write('a.css', '.a::after { content: "Voir l\\\'article suivant \\2192"; }\n')
+    await translateFirst('a.css', (v) => v.includes('article'), 'Read the "next" article \\2192')
+    expect(read('a.css')).toBe('.a::after { content: "Read the \\"next\\" article \\2192"; }\n')
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

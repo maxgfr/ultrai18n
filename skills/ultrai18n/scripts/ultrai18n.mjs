@@ -41434,7 +41434,7 @@ function syntaxFor(site3) {
       if (site3.kind === "comment") return "block-comment";
       return "html-text";
     case "css":
-      return site3.kind === "comment" ? "css-comment" : "js-double";
+      return site3.kind === "comment" ? "css-comment" : "css-string";
     case "text":
       return "plain";
     case "po":
@@ -41471,7 +41471,8 @@ var HOST_SPELLED = /* @__PURE__ */ new Set([
   "html-text",
   "html-attr",
   "ftl-pattern",
-  "toml-multi-basic"
+  "toml-multi-basic",
+  "css-string"
 ]);
 function escapeFor(syntax, text, opts = {}) {
   const out2 = escapeRaw(syntax, text, opts);
@@ -41512,6 +41513,8 @@ function escapeRaw(syntax, text, opts) {
       return text.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     case "html-attr":
       return opts.quote === "'" ? text.replace(BARE_AMPERSAND, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;") : text.replace(BARE_AMPERSAND, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    case "css-string":
+      return text.replace(/\\[\s\S]|["']/g, (m) => m === (opts.quote ?? '"') ? "\\" + m : m).replace(/\r?\n/g, "\\a ");
     case "css-comment":
     case "block-comment":
       return text.replace(/\*\//g, "*\\/");
@@ -41694,6 +41697,8 @@ function unescapeFor(syntax, text, opts = {}) {
       return opts.blockIndent ? text.split("\n").map((l) => l.startsWith(opts.blockIndent) ? l.slice(opts.blockIndent.length) : l).join("\n") : text;
     case "md-text":
       return text.replace(/^(\s*)\\([#>*+-])/, "$1$2").replace(/^(\s*\d{1,9})\\([.)])/, "$1$2");
+    case "css-string":
+      return text.replace(/\\a /g, "\n").replace(/\\(["'])/g, "$1");
     case "css-comment":
     case "block-comment":
       return text.replace(/\*\\\//g, "*/");
