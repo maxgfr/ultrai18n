@@ -494,7 +494,10 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
   const valueEnd = end - (site.span.end - site.valueSpan.end)
 
   const asciiOnly = usesUnicodeEscapes(buf)
-  const blockIndent = syntax === 'yaml-block' ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site.raw)![1]! : undefined
+  const blockIndent =
+    syntax === 'yaml-block' ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site.raw)![1]!
+    : syntax === 'ftl-pattern' ? /\n([ \t]+)\S/.exec(site.raw)?.[1] ?? '    '
+    : undefined
   let escaped = escapeFor(syntax, text, {
     quote: site.quote,
     asciiOnly,

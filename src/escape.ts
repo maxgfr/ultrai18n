@@ -133,7 +133,7 @@ export interface EscapeOptions {
    * rejects, so the escape has to follow the file rather than the language.
    */
   asciiOnly?: boolean
-  /** Indentation to re-apply to each line of a YAML block scalar. */
+  /** Indentation to re-apply to each line of a YAML block scalar, or to a Fluent pattern's lines after the first. */
   blockIndent?: string
   /**
    * Whether the site begins its own line.
@@ -156,7 +156,9 @@ const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g
  * Two spellings of one text are then equal, so a round trip is compared after
  * decoding both sides.
  */
-export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>(['md-text', 'html-text', 'html-attr'])
+export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>([
+  'md-text', 'html-text', 'html-attr', 'ftl-pattern',
+])
 
 /**
  * Produce the bytes to write for `text` inside `syntax`.
@@ -251,8 +253,9 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       }
       return text
     case 'ftl-pattern':
-      // `{` opens a placeable. Fluent's own literal-brace form is `{"{"}`.
-      return text.replace(/\{/g, '{"{"}')
+      // A placeable goes back as written. A `{` that opens none has Fluent's
+      // own literal form, `{"{"}`. A line at column 0 would end the message.
+      return indentContinuations(hasBalancedPlaceables(text) ? text : text.replace(/\{/g, '{"{"}'), opts.blockIndent ?? '')
     case 'dockerfile-value':
       return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ')
     case 'py-triple': {
@@ -379,6 +382,24 @@ function needsYamlQuoting(text: string): boolean {
   return false
 }
 
+/** Do the braces of a Fluent pattern pair up, once its string literals are out? */
+function hasBalancedPlaceables(text: string): boolean {
+  let depth = 0
+  for (const c of text.replace(/\{\s*"(?:[^"\\]|\\.)*"\s*\}/g, '')) {
+    if (c === '{') depth++
+    else if (c === '}' && --depth < 0) return false
+  }
+  return depth === 0
+}
+
+function indentContinuations(text: string, indent: string): string {
+  return text.split('\n').map((l, i) => (i === 0 || l === '' ? l : indent + l)).join('\n')
+}
+
+function dedentContinuations(text: string, indent: string): string {
+  return text.split('\n').map((l, i) => (i > 0 && l.startsWith(indent) ? l.slice(indent.length) : l)).join('\n')
+}
+
 /** Re-encode non-ASCII the way the host file already does. */
 function toAscii(text: string, syntax: HostSyntax): string {
   // eslint-disable-next-line no-control-regex
@@ -495,7 +516,7 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
       // syntax cannot hold never gets this far: the escaper refuses it.
       return text
     case 'ftl-pattern':
-      return text.replace(/\{"\{"\}/g, '{')
+      return dedentContinuations(text, opts.blockIndent ?? '').replace(/\{"\{"\}/g, '{')
     case 'dockerfile-value':
       return text.replace(/\\(["\\])/g, '$1')
     case 'py-triple': {

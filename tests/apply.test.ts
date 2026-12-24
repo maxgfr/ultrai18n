@@ -163,6 +163,15 @@ describe('escaping', () => {
     expect(report.sites).toMatchObject({ applied: 0, refused: 1 })
   })
 
+  it('keeps the placeables and the indentation of a Fluent message', async () => {
+    write('a.ftl', 'hello = Bonjour { $name }, bienvenue\nlong =\n    Bonjour à tous\n    et à { $name }\n')
+    await translateFirst('a.ftl', (v) => v.includes('bienvenue'), 'Hello { $name }, welcome')
+    await translateFirst('a.ftl', (v) => v.includes('tous'), '\nHello all\nand { $name }')
+    expect(read('a.ftl')).toBe(
+      'hello = Hello { $name }, welcome\nlong =\n    Hello all\n    and { $name }\n',
+    )
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

@@ -41464,7 +41464,12 @@ function syntaxFor(site3) {
   }
 }
 var BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g;
-var HOST_SPELLED = /* @__PURE__ */ new Set(["md-text", "html-text", "html-attr"]);
+var HOST_SPELLED = /* @__PURE__ */ new Set([
+  "md-text",
+  "html-text",
+  "html-attr",
+  "ftl-pattern"
+]);
 function escapeFor(syntax, text, opts = {}) {
   const out2 = escapeRaw(syntax, text, opts);
   return opts.asciiOnly ? toAscii(out2, syntax) : out2;
@@ -41519,7 +41524,7 @@ function escapeRaw(syntax, text, opts) {
       }
       return text;
     case "ftl-pattern":
-      return text.replace(/\{/g, '{"{"}');
+      return indentContinuations(hasBalancedPlaceables(text) ? text : text.replace(/\{/g, '{"{"}'), opts.blockIndent ?? "");
     case "dockerfile-value":
       return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ");
     case "py-triple": {
@@ -41608,6 +41613,20 @@ function needsYamlQuoting(text) {
   if (/^\s|\s$/.test(text)) return true;
   return false;
 }
+function hasBalancedPlaceables(text) {
+  let depth = 0;
+  for (const c2 of text.replace(/\{\s*"(?:[^"\\]|\\.)*"\s*\}/g, "")) {
+    if (c2 === "{") depth++;
+    else if (c2 === "}" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+function indentContinuations(text, indent) {
+  return text.split("\n").map((l, i2) => i2 === 0 || l === "" ? l : indent + l).join("\n");
+}
+function dedentContinuations(text, indent) {
+  return text.split("\n").map((l, i2) => i2 > 0 && l.startsWith(indent) ? l.slice(indent.length) : l).join("\n");
+}
 function toAscii(text, syntax) {
   if (!/[^\x00-\x7F]/.test(text)) return text;
   switch (syntax) {
@@ -41684,7 +41703,7 @@ function unescapeFor(syntax, text, opts = {}) {
     case "toml-literal":
       return text;
     case "ftl-pattern":
-      return text.replace(/\{"\{"\}/g, "{");
+      return dedentContinuations(text, opts.blockIndent ?? "").replace(/\{"\{"\}/g, "{");
     case "dockerfile-value":
       return text.replace(/\\(["\\])/g, "$1");
     case "py-triple": {
@@ -44097,7 +44116,7 @@ function buildPatch(repo, site3, text, recover) {
   const valueStart = start2 + (site3.valueSpan.start - site3.span.start);
   const valueEnd = end - (site3.span.end - site3.valueSpan.end);
   const asciiOnly = usesUnicodeEscapes(buf);
-  const blockIndent = syntax === "yaml-block" ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site3.raw)[1] : void 0;
+  const blockIndent = syntax === "yaml-block" ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site3.raw)[1] : syntax === "ftl-pattern" ? /\n([ \t]+)\S/.exec(site3.raw)?.[1] ?? "    " : void 0;
   let escaped = escapeFor(syntax, text, {
     quote: site3.quote,
     asciiOnly,
