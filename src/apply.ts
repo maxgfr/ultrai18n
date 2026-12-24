@@ -26,7 +26,11 @@ import {
 } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
-import { readTextEx } from './text'
+import { OffsetMap, readTextEx } from './text'
+import { anchor, pointerSegment } from './identity'
+import { extractJson } from './extract/json'
+import { extractYaml } from './extract/yaml'
+import type { RawSite } from './extract/raw'
 import { formatTokens } from './placeholders'
 import type { Inventory, Site } from './types'
 import { escapeFor, unescapeFor, syntaxFor, spliceHoles, HOST_SPELLED, UnknownSyntaxError, type HostSyntax } from './escape'
@@ -594,6 +598,11 @@ function buildInsertion(repo: string, site: Site, insertions: Insertion[]): Patc
     )
   }
 
+  const parent = site.siteKey.slice(0, site.siteKey.lastIndexOf('/') + 1)
+  const present = new Set(dataSites(site, buf).map((s) => anchor(site.file, s.path)))
+  const twice = insertions.find((i) => present.has(parent + pointerSegment(i.key)))
+  if (twice) throw new Error(`${site.file} already has a ${twice.key} key here; scan again`)
+
   const indent = indentOfLine(buf, site.span.start)
   const ordered = [...insertions].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.key < b.key ? -1 : 1))
   const entries = ordered.map((ins) => {
@@ -618,6 +627,13 @@ function buildInsertion(repo: string, site: Site, insertions: Insertion[]): Patc
     writes: ordered.length,
     inserted: true,
   }
+}
+
+/** What a JSON or YAML file holds now, read again. */
+function dataSites(site: Site, buf: Buffer): RawSite[] {
+  const text = buf.toString('utf8')
+  const read = site.extractor === 'json' ? extractJson : extractYaml
+  return read(site.file, text, new OffsetMap(text)).sites
 }
 
 function patch_id(siteId: string, insertions: Insertion[]): string {

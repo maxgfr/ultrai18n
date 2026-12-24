@@ -152,6 +152,24 @@ describe('refusals', () => {
     expect(report.outcomes[0]!.status).toBe('refused')
   })
 
+  it.each([
+    ['json', '{\n  "item_one": "a",\n  "item_other": "b"\n}\n', '{\n  "item_few": "x",\n  "item_one": "a",\n  "item_other": "b"\n}\n'],
+    ['yml', 'item_one: a\nitem_other: b\n', 'item_few: x\nitem_one: a\nitem_other: b\n'],
+  ])('refuses a key the %s file already has', async (ext, before, after) => {
+    write(`locales/ru/c.${ext}`, before)
+    const { inv, site } = await anchor(`locales/ru/c.${ext}`, 'b')
+    const run = {
+      repo, inventory: inv, translations: [], write: true,
+      insertions: [{ afterSiteId: site.id, key: 'item_many', text: 'c' }, { afterSiteId: site.id, key: 'item_few', text: 'd' }],
+    }
+    expect(apply(run).sites.applied).toBe(2)
+    // The same run again, then a key somebody added by hand.
+    expect(apply(run).sites).toMatchObject({ applied: 0, refused: 1 })
+    write(`locales/ru/c.${ext}`, after)
+    expect(apply(run).ok).toBe(false)
+    expect(read(`locales/ru/c.${ext}`)).toBe(after)
+  })
+
   it('refuses rather than guessing when the anchor has drifted', async () => {
     write('locales/ru/c.json', '{\n  "item_one": "a"\n}\n')
     const { inv, site } = await anchor('locales/ru/c.json', 'a')

@@ -44194,6 +44194,10 @@ function buildInsertion(repo, site3, insertions) {
       `drift at ${site3.file}:${site3.line} \u2014 the anchor for a new key no longer matches, so its position is unknown`
     );
   }
+  const parent = site3.siteKey.slice(0, site3.siteKey.lastIndexOf("/") + 1);
+  const present = new Set(dataSites(site3, buf).map((s) => anchor(site3.file, s.path)));
+  const twice = insertions.find((i2) => present.has(parent + pointerSegment(i2.key)));
+  if (twice) throw new Error(`${site3.file} already has a ${twice.key} key here; scan again`);
   const indent = indentOfLine(buf, site3.span.start);
   const ordered2 = [...insertions].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.key < b.key ? -1 : 1));
   const entries = ordered2.map((ins) => {
@@ -44217,6 +44221,11 @@ ${indent}${ins.key}: "${escaped}"`;
     writes: ordered2.length,
     inserted: true
   };
+}
+function dataSites(site3, buf) {
+  const text = buf.toString("utf8");
+  const read2 = site3.extractor === "json" ? extractJson : extractYaml;
+  return read2(site3.file, text, new OffsetMap(text)).sites;
 }
 function patch_id(siteId2, insertions) {
   return `${siteId2}+${insertions.map((i2) => i2.key).sort().join("+")}`;
