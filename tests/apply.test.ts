@@ -187,6 +187,12 @@ describe('escaping', () => {
     expect(read('a.css')).toBe('.a::after { content: "Read the \\"next\\" article \\2192"; }\n')
   })
 
+  it('writes both halves of an emoji in a file that escapes its accents', async () => {
+    write('a.json', '{"description": "Enregistrer", "other": "caf\\u00e9"}\n')
+    await translateFirst('a.json', (v) => v === 'Enregistrer', 'Save 😀')
+    expect(read('a.json')).toContain('"Save \\ud83d\\ude00"')
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

@@ -34863,7 +34863,7 @@ function toAscii(text, syntax) {
       return [...text].map((c2) => {
         const code = c2.codePointAt(0);
         if (code < 128) return c2;
-        return code > 65535 ? [...c2].map((u) => "\\u" + u.charCodeAt(0).toString(16).padStart(4, "0")).join("") : "\\u" + code.toString(16).padStart(4, "0");
+        return code > 65535 ? c2.split("").map((u) => "\\u" + u.charCodeAt(0).toString(16).padStart(4, "0")).join("") : "\\u" + code.toString(16).padStart(4, "0");
       }).join("");
     case "rust-string":
       return [...text].map((c2) => c2.codePointAt(0) < 128 ? c2 : `\\u{${c2.codePointAt(0).toString(16)}}`).join("");

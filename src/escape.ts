@@ -433,7 +433,7 @@ function toAscii(text: string, syntax: HostSyntax): string {
           const code = c.codePointAt(0)!
           if (code < 128) return c
           return code > 0xffff
-            ? [...c].map((u) => '\\u' + u.charCodeAt(0).toString(16).padStart(4, '0')).join('')
+            ? c.split('').map((u) => '\\u' + u.charCodeAt(0).toString(16).padStart(4, '0')).join('')
             : '\\u' + code.toString(16).padStart(4, '0')
         })
         .join('')
