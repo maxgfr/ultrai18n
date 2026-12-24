@@ -148,6 +148,15 @@ describe('escaping', () => {
     expect(report.sites).toMatchObject({ applied: 0, refused: 1 })
   })
 
+  it('writes a line break in a double-quoted YAML scalar as an escape', async () => {
+    write('a.yml', 'a: "Bonjour à tous\\nBienvenue"\nb: \'Voici le message\'\n')
+    await translateFirst('a.yml', (v) => v.includes('Bonjour'), 'Hello "all"\nWelcome to C:\\new\tfolder')
+    // A bare line break in there is folded to a space by every YAML reader.
+    expect(read('a.yml')).toBe('a: "Hello \\"all\\"\\nWelcome to C:\\\\new\\tfolder"\nb: \'Voici le message\'\n')
+    const { report } = await translateFirst('a.yml', (v) => v.includes('Voici'), 'Two\nlines')
+    expect(report.sites).toMatchObject({ applied: 0, refused: 1 })
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

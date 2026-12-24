@@ -194,7 +194,15 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       // RFC 8259, minus the surrounding quotes JSON.stringify would add.
       return JSON.stringify(text).slice(1, -1)
     case 'yaml-scalar':
-      if (opts.quote === '"') return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+      if (opts.quote === '"') {
+        return text
+          .replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+          .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')
+      }
+      // The other two styles fold a line break into a space.
+      if (/[\r\n]/.test(text)) {
+        throw new Error('only a double-quoted or block YAML scalar can hold a line break')
+      }
       if (opts.quote === "'") return text.replace(/'/g, "''")
       // An unquoted scalar that starts with an indicator, or contains `: ` or
       // ` #`, silently becomes a different YAML value. Quote it rather than
@@ -453,7 +461,7 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
         .replace(/&gt;/g, '>')
         .replace(/&amp;/g, '&')
     case 'yaml-scalar':
-      if (opts.quote === '"') return text.replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+      if (opts.quote === '"') return unescapeBackslashes(text)
       if (opts.quote === "'") return text.replace(/''/g, "'")
       return text.startsWith("'") && text.endsWith("'") ? text.slice(1, -1).replace(/''/g, "'") : text
     case 'yaml-block':
