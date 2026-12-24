@@ -38,7 +38,9 @@ jobs:
           path: bench/.out/repos
           key: sweep-clones-${{ hashFiles('bench/repos.json') }}
 
-      - run: pnpm sweep --tier ${{ inputs.tier || 'core' }}
+      - run: pnpm sweep --tier "$TIER"
+        env:
+          TIER: ${{ inputs.tier || 'core' }}
 
       - uses: actions/upload-artifact@v4
         with:
