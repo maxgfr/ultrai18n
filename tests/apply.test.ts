@@ -340,6 +340,27 @@ describe('safety', () => {
     expect(read('a.ts')).toBe("export const a = 'Bonjour'\n")
   })
 
+  it('holds back a group that shares a file with a held back group', async () => {
+    write('a.ts', "export const a = 'Bonjour'\n")
+    write('b.ts', "export const b = 'Bonjour'\nexport const c = 'Au revoir'\n")
+    write('c.ts', "export const c = 'Au revoir'\n")
+    const inv = await scan({ repo, from: 'fr', to: 'en' })
+    const ids = (v: string): string[] => inv.sites.filter((s) => s.value === v).map((s) => s.id)
+    write('c.ts', "export const c = 'moved away'\n")
+    const report = apply({
+      repo,
+      inventory: inv,
+      translations: [
+        ...ids('Bonjour').map((id) => ({ id, text: 'Hello' })),
+        ...ids('Au revoir').map((id) => ({ id, text: 'Goodbye' })),
+      ],
+      write: true,
+      groups: [ids('Bonjour'), ids('Au revoir')],
+    })
+    expect(report.groups).toMatchObject({ applied: 0, incomplete: 2 })
+    expect(read('a.ts')).toBe("export const a = 'Bonjour'\n")
+  })
+
   it('applies several sites in one file without shifting each other', async () => {
     write('a.ts', "export const a = 'un'\nexport const b = 'deux'\nexport const c = 'trois'\n")
     const inv = await scan({ repo, from: 'fr', to: 'en' })

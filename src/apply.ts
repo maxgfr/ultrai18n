@@ -230,18 +230,20 @@ export function apply(opts: ApplyOptions): ApplyReport {
   // Group atomicity, enforced above file atomicity: a group whose members touch
   // a refused file must not apply anywhere, or CI sees a half-translated state.
   const groups = opts.groups ?? []
-  let incompleteGroups = 0
-  for (const group of groups) {
-    const files = new Set<string>()
-    for (const id of group) {
-      const site = byId.get(id)
-      if (site) files.add(site.file)
-    }
-    if ([...files].some((f) => refusedFiles.has(f))) {
-      incompleteGroups++
+  const pending = new Set(
+    groups.map((group) => new Set(group.flatMap((id) => byId.get(id)?.file ?? []))),
+  )
+  // Holding one group back refuses its files, and another group may share one.
+  for (let held = true; held; ) {
+    held = false
+    for (const files of pending) {
+      if (![...files].some((f) => refusedFiles.has(f))) continue
       for (const f of files) refusedFiles.add(f)
+      pending.delete(files)
+      held = true
     }
   }
+  const incompleteGroups = groups.length - pending.size
 
   const written: ApplyReport['written'] = []
   const backups: string[] = []

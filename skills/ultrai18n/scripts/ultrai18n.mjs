@@ -43963,18 +43963,19 @@ function apply(opts) {
     }
   }
   const groups = opts.groups ?? [];
-  let incompleteGroups = 0;
-  for (const group of groups) {
-    const files = /* @__PURE__ */ new Set();
-    for (const id of group) {
-      const site3 = byId.get(id);
-      if (site3) files.add(site3.file);
-    }
-    if ([...files].some((f) => refusedFiles.has(f))) {
-      incompleteGroups++;
+  const pending = new Set(
+    groups.map((group) => new Set(group.flatMap((id) => byId.get(id)?.file ?? [])))
+  );
+  for (let held = true; held; ) {
+    held = false;
+    for (const files of pending) {
+      if (![...files].some((f) => refusedFiles.has(f))) continue;
       for (const f of files) refusedFiles.add(f);
+      pending.delete(files);
+      held = true;
     }
   }
+  const incompleteGroups = groups.length - pending.size;
   const written = [];
   const backups = [];
   let filesWritten = 0;
