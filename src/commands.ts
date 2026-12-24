@@ -716,7 +716,9 @@ export function cmdApply(repo: string, out: string, flags: ApplyFlags) {
   // reports it as a command that could not run.
   let vcs: ApplyReport['vcs']
   if (write) {
+    const written = new Set([...translations.map((t) => t.id), ...insertions.map((i) => i.afterSiteId)])
     const guard = guardWorkingTree(repo, {
+      targets: [...new Set(inventory.sites.filter((s) => written.has(s.id)).map((s) => s.file))],
       allowDirty: flags.allowDirty === true,
       noGit: flags.noGit === true,
       runDir: dirs.root,

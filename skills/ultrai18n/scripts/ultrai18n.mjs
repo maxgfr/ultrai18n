@@ -44998,21 +44998,27 @@ orchestrator folds your results and the engine writes the files by byte offset.
 // src/git.ts
 import { spawnSync as spawnSync5 } from "child_process";
 import { isAbsolute as isAbsolute11, relative as relative11, sep as sep10 } from "path";
-function gitState(repo, runDir2) {
+function gitState(repo, runDir2, targets = []) {
   const rel2 = runDir2 === void 0 ? "" : relative11(repo, runDir2);
   const inside = rel2 !== "" && rel2 !== ".." && !rel2.startsWith(`..${sep10}`) && !isAbsolute11(rel2);
   const pathspec = inside ? ["--", ":(top)", `:(exclude,literal)${rel2.split(sep10).join("/")}`] : [];
-  const out2 = spawnSync5("git", ["status", "--porcelain", ...pathspec], {
-    cwd: repo,
-    encoding: "utf8",
-    maxBuffer: 32 * 1024 * 1024
-  });
-  if (out2.status !== 0) return { kind: "not-a-repo" };
-  const paths = out2.stdout.split("\n").map((l) => l.slice(3).trim()).filter(Boolean);
+  const status2 = (...args2) => {
+    const out2 = spawnSync5("git", ["status", "--porcelain", ...args2], {
+      cwd: repo,
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024
+    });
+    return out2.status === 0 ? out2.stdout.split("\n").map((l) => l.slice(3).trim()).filter(Boolean) : null;
+  };
+  const paths = status2(...pathspec);
+  if (paths === null) return { kind: "not-a-repo" };
+  const prefix = `${rel2.split(sep10).join("/")}/`;
+  const covered = inside ? targets.filter((t) => t.startsWith(prefix)) : [];
+  if (covered.length) paths.push(...status2("-uall", "--", ...covered.map((t) => `:(literal)${t}`)) ?? []);
   return paths.length ? { kind: "dirty", paths } : { kind: "clean" };
 }
 function guardWorkingTree(repo, opts) {
-  const state = gitState(repo, opts.runDir);
+  const state = gitState(repo, opts.runDir, opts.targets);
   if (opts.noGit) {
     return { ok: true, state: state.kind, bypassedBy: "no-git" };
   }
@@ -45621,7 +45627,9 @@ function cmdApply(repo, out2, flags2) {
   const groups = p.groups.filter((g) => g.status === "pending" || g.status === "memo").map((g) => [...g.sites, ...g.mirrors]);
   let vcs;
   if (write) {
+    const written = /* @__PURE__ */ new Set([...translations.map((t) => t.id), ...insertions.map((i2) => i2.afterSiteId)]);
     const guard = guardWorkingTree(repo, {
+      targets: [...new Set(inventory.sites.filter((s) => written.has(s.id)).map((s) => s.file))],
       allowDirty: flags2.allowDirty === true,
       noGit: flags2.noGit === true,
       runDir: dirs.root

@@ -17,23 +17,27 @@ export type GitState =
 
 /**
  * `runDir` is left out of the answer: `scan` and `plan` have just written it,
- * so counting it would make every run its own reason to refuse.
+ * so counting it would make every run its own reason to refuse. A file of the
+ * user's about to be written (`targets`, relative to `repo`) counts even there.
  */
-export function gitState(repo: string, runDir?: string): GitState {
+export function gitState(repo: string, runDir?: string, targets: string[] = []): GitState {
   const rel = runDir === undefined ? '' : relative(repo, runDir)
   // git refuses a pathspec outside the work tree, and has nothing to say there.
   const inside = rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
   const pathspec = inside ? ['--', ':(top)', `:(exclude,literal)${rel.split(sep).join('/')}`] : []
-  const out = spawnSync('git', ['status', '--porcelain', ...pathspec], {
-    cwd: repo,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  })
-  if (out.status !== 0) return { kind: 'not-a-repo' }
-  const paths = out.stdout
-    .split('\n')
-    .map((l) => l.slice(3).trim())
-    .filter(Boolean)
+  const status = (...args: string[]): string[] | null => {
+    const out = spawnSync('git', ['status', '--porcelain', ...args], {
+      cwd: repo,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    })
+    return out.status === 0 ? out.stdout.split('\n').map((l) => l.slice(3).trim()).filter(Boolean) : null
+  }
+  const paths = status(...pathspec)
+  if (paths === null) return { kind: 'not-a-repo' }
+  const prefix = `${rel.split(sep).join('/')}/`
+  const covered = inside ? targets.filter((t) => t.startsWith(prefix)) : []
+  if (covered.length) paths.push(...(status('-uall', '--', ...covered.map((t) => `:(literal)${t}`)) ?? []))
   return paths.length ? { kind: 'dirty', paths } : { kind: 'clean' }
 }
 
@@ -42,6 +46,8 @@ export interface GuardOptions {
   noGit: boolean
   /** The run directory, when it may sit inside the repository. */
   runDir?: string
+  /** The files about to be written, relative to the repository. */
+  targets?: string[]
 }
 
 export type GuardResult =
@@ -55,7 +61,7 @@ export type GuardResult =
  * command that could not run.
  */
 export function guardWorkingTree(repo: string, opts: GuardOptions): GuardResult {
-  const state = gitState(repo, opts.runDir)
+  const state = gitState(repo, opts.runDir, opts.targets)
 
   if (opts.noGit) {
     // The user has asserted git is not the safety net here, so neither check

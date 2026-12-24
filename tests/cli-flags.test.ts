@@ -80,6 +80,22 @@ describe('the working-tree guard', () => {
     }
   })
 
+  it('counts a file about to be written, even inside the run directory', () => {
+    const runDir = join(repo, 'docs')
+    mkdirSync(runDir)
+    writeFileSync(join(runDir, 'inventory.json'), '{}')
+    writeFileSync(join(runDir, 'package.json'), '{"description": "mine"}')
+    try {
+      const opts = { allowDirty: false, noGit: false, runDir }
+      expect(guardWorkingTree(repo, { ...opts, targets: ['src/a.ts'] }).ok).toBe(true)
+      const g = guardWorkingTree(repo, { ...opts, targets: ['src/a.ts', 'docs/package.json'] })
+      expect(g.ok).toBe(false)
+      if (!g.ok) expect(g.message).toContain('docs/package.json')
+    } finally {
+      rmSync(runDir, { recursive: true, force: true })
+    }
+  })
+
   it('refuses a directory git does not track, unless --no-git', () => {
     const bare = mkdtempSync(join(tmpdir(), 'ultrai18n-bare-'))
     try {
