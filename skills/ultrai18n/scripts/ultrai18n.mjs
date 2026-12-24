@@ -37588,7 +37588,7 @@ function readBlock2(lines, li, first, at) {
 }
 function braceDelta(s) {
   let n = 0;
-  for (const ch of s) {
+  for (const ch of s.replace(/\{\s*"[{}]"\s*\}/g, "")) {
     if (ch === "{") n++;
     else if (ch === "}") n--;
   }

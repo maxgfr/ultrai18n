@@ -182,6 +182,11 @@ greeting = Bonjour
     expect(scan.selects[0]!.variants[1]!.default).toBe(true)
   })
 
+  it('ends a message that holds a literal brace where it ends', () => {
+    const { entries } = parseFluent('brace = Write {"{"} here\nnext = Hello\n')
+    expect(entries.map((e) => [e.id, e.value?.text])).toEqual([['brace', 'Write {"{"} here'], ['next', 'Hello']])
+  })
+
   it('rebuilds a select with more variants than it had', () => {
     // The reason the row may declare `write: replace` at all.
     const { entries } = parseFluent(FTL)

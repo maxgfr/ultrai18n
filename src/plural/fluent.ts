@@ -249,7 +249,8 @@ function readBlock(lines: Line[], li: number, first: string, at: number): Block 
 
 function braceDelta(s: string): number {
   let n = 0
-  for (const ch of s) {
+  // `{"{"}` is Fluent for a literal brace: the quoted one opens nothing.
+  for (const ch of s.replace(/\{\s*"[{}]"\s*\}/g, '')) {
     if (ch === '{') n++
     else if (ch === '}') n--
   }
