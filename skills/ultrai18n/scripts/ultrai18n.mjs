@@ -41625,6 +41625,13 @@ function toAscii(text, syntax) {
       return text;
   }
 }
+function unescapeBackslashes(text) {
+  return text.replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, esc) => {
+    if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16));
+    if (esc.length > 1) return String.fromCharCode(parseInt(esc.slice(1), 16));
+    return esc === "n" ? "\n" : esc === "r" ? "\r" : esc === "t" ? "	" : esc;
+  });
+}
 function unescapeFor(syntax, text, opts = {}) {
   switch (syntax) {
     case "strings":
@@ -41633,7 +41640,7 @@ function unescapeFor(syntax, text, opts = {}) {
     case "js-single":
     case "js-double":
     case "js-template":
-      return text.replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\(['"`$\\])/g, "$1");
+      return unescapeBackslashes(text);
     case "json-string":
       try {
         return JSON.parse(`"${text}"`);
@@ -41666,9 +41673,9 @@ function unescapeFor(syntax, text, opts = {}) {
     case "line-comment":
       return text;
     case "po-string":
-      return text.replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "	").replace(/\\(["\\])/g, "$1");
+      return unescapeBackslashes(text);
     case "toml-basic":
-      return text.replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "	").replace(/\\(["\\])/g, "$1");
+      return unescapeBackslashes(text);
     case "toml-literal":
       return text;
     case "ftl-pattern":

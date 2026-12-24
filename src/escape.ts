@@ -403,6 +403,20 @@ function toAscii(text: string, syntax: HostSyntax): string {
 }
 
 /**
+ * Undo backslash escapes, in one pass.
+ *
+ * Chained replaces read the `\\n` of a literal backslash followed by an n as a
+ * newline, and refused to write a Windows path.
+ */
+function unescapeBackslashes(text: string): string {
+  return text.replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, esc: string) => {
+    if (esc.startsWith('u{')) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16))
+    if (esc.length > 1) return String.fromCharCode(parseInt(esc.slice(1), 16))
+    return esc === 'n' ? '\n' : esc === 'r' ? '\r' : esc === 't' ? '\t' : esc
+  })
+}
+
+/**
  * Decode a value back out of its host syntax.
  *
  * Used by the round-trip self-check: after building the patched buffer, the
@@ -417,11 +431,7 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
     case 'js-single':
     case 'js-double':
     case 'js-template':
-      return text.replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-        .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
-        .replace(/\\n/g, '\n')
-        .replace(/\\r/g, '\r')
-        .replace(/\\(['"`$\\])/g, '$1')
+      return unescapeBackslashes(text)
     case 'json-string':
       try {
         return JSON.parse(`"${text}"`) as string
@@ -469,13 +479,9 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
       // cannot be written into a line comment at all.
       return text
     case 'po-string':
-      return text
-        .replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t')
-        .replace(/\\(["\\])/g, '$1')
+      return unescapeBackslashes(text)
     case 'toml-basic':
-      return text
-        .replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t')
-        .replace(/\\(["\\])/g, '$1')
+      return unescapeBackslashes(text)
     case 'toml-literal':
       // Nothing is escapable here, so the inverse is identity. A value this
       // syntax cannot hold never gets this far: the escaper refuses it.

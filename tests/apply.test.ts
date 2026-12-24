@@ -155,6 +155,7 @@ describe('escaping', () => {
       'Coût > 5 {x} & <b>',
       'Note: voilà # ici',
       'Chemin C:\\Users\\x',
+      'Dossier C:\\nouveau\\racine\\test',
       'Ligne un\nligne deux',
       '100% — «guillemets»',
       'Fin */ et /* début',
