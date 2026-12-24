@@ -10,6 +10,7 @@ import type { Container, RawSite, TokenIndex } from './raw'
 import { addToken } from './raw'
 import { walkTree, ancestorOfType, type Node, type Tree } from '../ast/parse'
 import { OffsetMap } from '../text'
+import { unescapeFor } from '../escape'
 
 const COMPARISON_OPERATORS = new Set(['===', '!==', '==', '!='])
 
@@ -257,6 +258,9 @@ function decodeString(node: Node): { value: string; quote: string; escapes: bool
     else if (child.type === 'escape_sequence') {
       escapes = true
       value += decodeEscape(child.text)
+    } else if (child.type === 'html_character_reference') {
+      // A JSX attribute. An entity with no plain spelling stays as written.
+      value += unescapeFor('jsx-attr-string', child.text)
     }
   }
   // A grammar that yields no fragment children (an empty string) still has a

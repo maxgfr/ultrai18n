@@ -34362,6 +34362,604 @@ function ancestorOfType(node, types) {
   return null;
 }
 
+// src/identity.ts
+import { createHash as createHash4 } from "crypto";
+function siteId(siteKey) {
+  return "ul_" + sha1(siteKey).slice(0, 12);
+}
+function sha256(s) {
+  return createHash4("sha256").update(s, "utf8").digest("hex");
+}
+function contentHash(value) {
+  return sha1(value.normalize("NFC")).slice(0, 8);
+}
+function dupKey(value) {
+  return sha1(normalizeForGrouping(value)).slice(0, 6);
+}
+function normalizeForGrouping(value) {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+function anchor(file, path) {
+  return `${file}#${path}`;
+}
+function pointerSegment(key) {
+  return key.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+function pointer(segments) {
+  if (segments.length === 0) return "";
+  return "/" + segments.map((s) => typeof s === "number" ? String(s) : pointerSegment(s)).join("/");
+}
+function reconcile(previous, current) {
+  const out2 = [];
+  const unmatchedPrev = new Map(previous.map((p) => [p.siteKey, p]));
+  const takenPrev = /* @__PURE__ */ new Set();
+  const remainingCurrent = [];
+  for (const cur of current) {
+    const prev = unmatchedPrev.get(cur.siteKey);
+    if (prev && !takenPrev.has(prev.siteKey)) {
+      takenPrev.add(prev.siteKey);
+      out2.push({ tier: "same", previous: prev, current: cur });
+    } else {
+      remainingCurrent.push(cur);
+    }
+  }
+  const leftoverPrev = previous.filter((p) => !takenPrev.has(p.siteKey));
+  const byContent = index(leftoverPrev, (p) => `${p.file}\0${p.surface}\0${p.contentHash}`);
+  const afterTier2 = [];
+  for (const cur of remainingCurrent) {
+    const key = `${cur.file}\0${cur.surface}\0${cur.contentHash}`;
+    const candidates = byContent.get(key);
+    const prev = candidates?.find((p) => !takenPrev.has(p.siteKey));
+    if (prev) {
+      takenPrev.add(prev.siteKey);
+      out2.push({ tier: "moved", previous: prev, current: cur });
+    } else {
+      afterTier2.push(cur);
+    }
+  }
+  const byDup = index(
+    previous.filter((p) => !takenPrev.has(p.siteKey)),
+    (p) => `${p.file}\0${p.surface}\0${p.dupKey}`
+  );
+  for (const cur of afterTier2) {
+    const key = `${cur.file}\0${cur.surface}\0${cur.dupKey}`;
+    const prev = byDup.get(key)?.find((p) => !takenPrev.has(p.siteKey) && ordinalDistance(p.siteKey, cur.siteKey) <= 3);
+    if (prev) {
+      takenPrev.add(prev.siteKey);
+      out2.push({ tier: "renumbered", previous: prev, current: cur });
+    } else {
+      out2.push({ tier: "added", previous: null, current: cur });
+    }
+  }
+  for (const prev of previous) {
+    if (!takenPrev.has(prev.siteKey)) out2.push({ tier: "removed", previous: prev, current: null });
+  }
+  return out2;
+}
+function index(items, key) {
+  const m = /* @__PURE__ */ new Map();
+  for (const it of items) {
+    const k = key(it);
+    const list = m.get(k);
+    if (list) list.push(it);
+    else m.set(k, [it]);
+  }
+  return m;
+}
+function ordinalDistance(a, b) {
+  const shapeA = a.replace(/\d+/g, "#");
+  const shapeB = b.replace(/\d+/g, "#");
+  if (shapeA !== shapeB) return Infinity;
+  const numsA = (a.match(/\d+/g) ?? []).map(Number);
+  const numsB = (b.match(/\d+/g) ?? []).map(Number);
+  if (numsA.length !== numsB.length) return Infinity;
+  let worst = 0;
+  for (let i2 = 0; i2 < numsA.length; i2++) {
+    worst = Math.max(worst, Math.abs(numsA[i2] - numsB[i2]));
+  }
+  return worst;
+}
+
+// src/extract/catalog.ts
+function decodeCatalog(raw, format) {
+  const text = format === "properties" ? raw.replace(/\\\r?\n[ \t\f]*/g, "") : raw;
+  let out2 = "";
+  for (let i2 = 0; i2 < text.length; i2++) {
+    const ch = text[i2];
+    if (ch !== "\\") {
+      out2 += ch;
+      continue;
+    }
+    const next = text[++i2];
+    if (next === void 0) throw new Error("unterminated escape");
+    if (next === "u" || format === "strings" && next === "U") {
+      const hex = text.slice(i2 + 1, i2 + 5);
+      if (!/^[0-9a-f]{4}$/i.test(hex)) throw new Error("invalid Unicode escape");
+      out2 += String.fromCharCode(parseInt(hex, 16));
+      i2 += 4;
+    } else if ("nrtf".includes(next)) {
+      out2 += { n: "\n", r: "\r", t: "	", f: "\f" }[next];
+    } else if (next === "b" && format === "strings") out2 += "\b";
+    else if (format === "properties" || next === '"' || next === "\\") out2 += next;
+    else throw new Error(`unsupported escape \\${next}`);
+  }
+  return out2;
+}
+function encodeCatalog(text, format) {
+  let out2 = "";
+  for (let i2 = 0; i2 < text.length; i2++) {
+    const ch = text[i2], code = text.charCodeAt(i2);
+    if (ch === "\\") out2 += "\\\\";
+    else if (ch === '"' && format === "strings") out2 += '\\"';
+    else if (ch === " " && format === "properties" && i2 === 0) out2 += "\\ ";
+    else if (code < 32 || code > 126) out2 += `\\${format === "strings" ? "U" : "u"}${code.toString(16).padStart(4, "0")}`;
+    else out2 += ch;
+  }
+  return out2;
+}
+function extractCatalog(file, text, map, format) {
+  const sites = [], keys = /* @__PURE__ */ new Set();
+  function emit2(key, start2, end, quote) {
+    if (keys.has(key)) throw new Error(`duplicate key ${JSON.stringify(key)}`);
+    keys.add(key);
+    const a = map.lineColOf(start2), b = map.lineColOf(end);
+    const valueStart = start2 + (quote ? 1 : 0), valueEnd = end - (quote ? 1 : 0);
+    sites.push({
+      file,
+      path: pointer([key]),
+      kind: "scalar",
+      span: { start: map.byteOf(start2), end: map.byteOf(end) },
+      valueSpan: { start: map.byteOf(valueStart), end: map.byteOf(valueEnd) },
+      raw: text.slice(start2, end),
+      value: decodeCatalog(text.slice(valueStart, valueEnd), format),
+      quote,
+      escapes: true,
+      holes: [],
+      line: a.line,
+      col: a.col,
+      endLine: b.line,
+      endCol: b.col,
+      extractor: format,
+      tier: "structural",
+      container: { isKey: false }
+    });
+  }
+  try {
+    if (format === "strings") {
+      let i2 = 0;
+      const skip = () => {
+        for (; ; ) {
+          while (/\s/.test(text[i2] ?? "") && i2 < text.length) i2++;
+          if (text.startsWith("//", i2)) {
+            i2 = text.indexOf("\n", i2);
+            if (i2 < 0) i2 = text.length;
+          } else if (text.startsWith("/*", i2)) {
+            const end = text.indexOf("*/", i2 + 2);
+            if (end < 0) throw new Error("unterminated comment");
+            i2 = end + 2;
+          } else break;
+        }
+      };
+      const quoted = () => {
+        const start2 = i2;
+        if (text[i2++] !== '"') throw new Error("expected a double-quoted string");
+        while (i2 < text.length) {
+          if (text[i2] === "\n" || text[i2] === "\r") throw new Error("literal multiline strings are unsupported; use escapes");
+          if (text[i2] === "\\") {
+            i2 += 2;
+            continue;
+          }
+          if (text[i2++] === '"') return { start: start2, end: i2 };
+        }
+        throw new Error("unterminated quoted string");
+      };
+      skip();
+      while (i2 < text.length) {
+        const key = quoted(), decoded3 = decodeCatalog(text.slice(key.start + 1, key.end - 1), format);
+        skip();
+        if (text[i2++] !== "=") throw new Error("expected =");
+        skip();
+        const value = quoted();
+        skip();
+        if (text[i2++] !== ";") throw new Error("expected ;");
+        emit2(decoded3, value.start, value.end, '"');
+        skip();
+      }
+    } else {
+      if (/\r(?!\n)/.test(text)) throw new Error("CR-only properties lines are unsupported; use LF or CRLF");
+      let start2 = 0;
+      while (start2 < text.length) {
+        let end = text.indexOf("\n", start2);
+        if (end < 0) end = text.length;
+        let contentEnd = end > start2 && text[end - 1] === "\r" ? end - 1 : end;
+        const line2 = text.slice(start2, contentEnd);
+        if (/^[ \t\f]*(?:[#!]|$)/.test(line2)) {
+          start2 = end + 1;
+          continue;
+        }
+        let i2 = start2;
+        while (/[ \t\f]/.test(text[i2] ?? "") && i2 < contentEnd) i2++;
+        const keyStart = i2;
+        while (i2 < contentEnd) {
+          if (text[i2] === "\\") {
+            i2 += 2;
+            continue;
+          }
+          if (/[=: \t\f]/.test(text[i2])) break;
+          i2++;
+        }
+        if (i2 > contentEnd) throw new Error("continued keys are unsupported");
+        if (i2 === contentEnd) throw new Error("properties keys without a separator are unsupported; use key=");
+        const key = decodeCatalog(text.slice(keyStart, i2), format);
+        while (i2 < contentEnd && /[ \t\f]/.test(text[i2])) i2++;
+        if (text[i2] === "=" || text[i2] === ":") i2++;
+        while (i2 < contentEnd && /[ \t\f]/.test(text[i2])) i2++;
+        const valueStart = i2;
+        while ((/\\+$/.exec(text.slice(start2, contentEnd))?.[0].length ?? 0) % 2 === 1) {
+          if (end === text.length) throw new Error("unterminated continuation");
+          end = text.indexOf("\n", end + 1);
+          if (end < 0) end = text.length;
+          contentEnd = text[end - 1] === "\r" ? end - 1 : end;
+        }
+        emit2(key, valueStart, contentEnd, null);
+        start2 = end + 1;
+      }
+    }
+    return { sites, keys, claimedBytes: map.byteOf(text.length), complete: true };
+  } catch (error) {
+    return { sites: [], keys: /* @__PURE__ */ new Set(), claimedBytes: 0, complete: false, problem: error.message };
+  }
+}
+
+// src/escape.ts
+var UnknownSyntaxError = class extends Error {
+  constructor(detail) {
+    super(detail);
+    this.detail = detail;
+    this.name = "UnknownSyntaxError";
+  }
+  detail;
+};
+function syntaxFor(site3) {
+  switch (site3.extractor) {
+    case "strings":
+      return "strings";
+    case "properties":
+      return "properties";
+    case "ts-ast":
+      if (site3.kind === "jsx-text") return "jsx-text";
+      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
+      if (site3.quote === "`") return "js-template";
+      if (site3.quote === '"') return site3.kind === "attr" ? "jsx-attr-string" : "js-double";
+      if (site3.quote === "'") return "js-single";
+      return "js-single";
+    case "json":
+      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
+      return "json-string";
+    case "yaml":
+      if (site3.kind === "comment") return "line-comment";
+      if (site3.kind === "block-scalar") return "yaml-block";
+      return "yaml-scalar";
+    case "markdown":
+      return "md-text";
+    case "html":
+      if (site3.kind === "attr") return "html-attr";
+      if (site3.kind === "comment") return "block-comment";
+      return "html-text";
+    case "css":
+      return site3.kind === "comment" ? "css-comment" : "css-string";
+    case "text":
+      return "plain";
+    case "po":
+      return site3.kind === "comment" ? "line-comment" : "po-string";
+    case "toml":
+      if (site3.kind === "comment") return "line-comment";
+      if (site3.raw.startsWith('"""')) return "toml-multi-basic";
+      if (site3.raw.startsWith("'''")) return "toml-multi-literal";
+      return site3.quote === "'" ? "toml-literal" : "toml-basic";
+    case "ftl":
+      return site3.kind === "comment" ? "line-comment" : "ftl-pattern";
+    case "dockerfile":
+      return site3.kind === "comment" ? "line-comment" : "dockerfile-value";
+    case "python-ast":
+      if (site3.quote && /^[a-z]*r[a-z]*["']/i.test(site3.raw)) return "py-raw";
+      if (site3.quote === '"""' || site3.quote === "'''") return "py-triple";
+      if (site3.kind === "comment") return "line-comment";
+      return site3.quote === '"' ? "js-double" : "js-single";
+    case "shell-ast":
+      return "line-comment";
+    case "sql":
+      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
+      return "sql-string";
+    case "rust":
+      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "rust-block-comment" : "line-comment";
+      return site3.quote?.startsWith("r") ? "rust-raw" : "rust-string";
+    default:
+      throw new UnknownSyntaxError(`no escaper for extractor "${site3.extractor}"`);
+  }
+}
+var BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g;
+var HOST_SPELLED = /* @__PURE__ */ new Set([
+  "md-text",
+  "html-text",
+  "html-attr",
+  "ftl-pattern",
+  "toml-multi-basic",
+  "css-string"
+]);
+function escapeFor(syntax, text, opts = {}) {
+  const out2 = escapeRaw(syntax, text, opts);
+  return opts.asciiOnly ? toAscii(out2, syntax) : out2;
+}
+function escapeRaw(syntax, text, opts) {
+  switch (syntax) {
+    case "strings":
+    case "properties":
+      return encodeCatalog(text, syntax);
+    case "js-single":
+      return text.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
+    case "js-double":
+      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r");
+    case "jsx-attr-string":
+      return opts.quote === "'" ? text.replace(/'/g, "&apos;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : text.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    case "js-template":
+      return text.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+    case "jsx-text":
+      return text.replace(/[{}]/g, (c2) => c2 === "{" ? "&#123;" : "&#125;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    case "json-string":
+      return JSON.stringify(text).slice(1, -1);
+    case "yaml-scalar":
+      if (opts.quote === '"') {
+        return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+      }
+      if (/[\r\n]/.test(text)) {
+        throw new Error("only a double-quoted or block YAML scalar can hold a line break");
+      }
+      if (opts.quote === "'") return text.replace(/'/g, "''");
+      return needsYamlQuoting(text) ? `'${text.replace(/'/g, "''")}'` : text;
+    case "yaml-block":
+      return opts.blockIndent ? text.split("\n").map((l) => l === "" ? l : opts.blockIndent + l).join("\n") : text;
+    case "md-text":
+      if (opts.atLineStart === false) return text;
+      return text.replace(/^(\s*)(?=(?:#{1,6}|[*+-])(?:\s|$)|>)/, "$1\\").replace(/^(\s*\d{1,9})(?=[.)](?:\s|$))/, "$1\\");
+    case "html-text":
+      return text.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    case "html-attr":
+      return opts.quote === "'" ? text.replace(BARE_AMPERSAND, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;") : text.replace(BARE_AMPERSAND, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    case "css-string":
+      return text.replace(/\\[\s\S]|["']/g, (m) => m === (opts.quote ?? '"') ? "\\" + m : m).replace(/\r?\n/g, "\\a ");
+    case "css-comment":
+    case "block-comment":
+      return text.replace(/\*\//g, "*\\/");
+    case "line-comment":
+      return text.replace(/\r?\n/g, " ");
+    case "po-string":
+      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+    case "toml-basic":
+      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+    case "toml-literal":
+      if (/['\r\n]/.test(text)) {
+        throw new Error("a TOML literal string has no escapes, so it cannot hold an apostrophe or a line break");
+      }
+      return text;
+    case "toml-multi-basic":
+      return text.replace(/\\[\s\S]|""(?=")|"$/g, (m) => m === '""' ? '""\\' : m === '"' ? '\\"' : m);
+    case "toml-multi-literal":
+      if (text.includes("'''") || text.endsWith("'")) {
+        throw new Error("a TOML literal string has no escapes, so it cannot hold its own delimiter");
+      }
+      return text;
+    case "ftl-pattern":
+      return indentContinuations(hasBalancedPlaceables(text) ? text : text.replace(/\{/g, '{"{"}'), opts.blockIndent ?? "");
+    case "dockerfile-value":
+      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ");
+    case "py-triple": {
+      const delimiter = opts.quote === "'''" ? "'''" : '"""';
+      const q = delimiter[0];
+      return text.replace(/\\/g, "\\\\").split(delimiter).join(`\\${q}\\${q}\\${q}`).replace(new RegExp(`\\${q}$`), `\\${q}`);
+    }
+    case "py-raw": {
+      const quote = opts.quote ?? '"';
+      const bare = text.replace(/\\[\s\S]/g, "");
+      const ends = bare.includes(quote) || bare.endsWith("\\") || bare.endsWith(quote[0]);
+      if (ends || quote.length === 1 && /[\r\n]/.test(text)) {
+        throw new Error(`a raw string delimited by ${quote} has no escapes, so it cannot hold this text`);
+      }
+      return text;
+    }
+    case "sql-string":
+      return text.replace(/'/g, "''").replace(/\r?\n/g, " ");
+    case "rust-string":
+      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+    case "rust-raw": {
+      const closer = '"' + (opts.quote ?? "").replace(/[^#]/g, "");
+      if (text.includes(closer)) {
+        throw new Error(`a raw string delimited by ${closer} cannot contain it; refusing to end the string early`);
+      }
+      return text;
+    }
+    case "rust-block-comment": {
+      let depth = 0;
+      for (const m of text.matchAll(/\/\*|\*\//g)) {
+        depth += m[0] === "/*" ? 1 : -1;
+        if (depth < 0) break;
+      }
+      if (depth !== 0) throw new Error("unbalanced block-comment markers would change where this Rust comment ends");
+      return text;
+    }
+    case "plain":
+      return text;
+  }
+}
+var BRACE_ORDINAL = /\{\{|\}\}|\{(\d+)\}/g;
+function spliceHoles(extractor, escaped, holes) {
+  const holeAt = (n) => holes.find((h) => h.index === Number(n));
+  switch (extractor) {
+    case "ts-ast":
+      return escaped.replace(/\{(\d+)\}/g, (whole, n) => {
+        const hole = holeAt(n);
+        return hole ? "${" + hole.expr + "}" : whole;
+      });
+    case "python-ast":
+      return escaped.replace(BRACE_ORDINAL, (whole, n) => {
+        const hole = n === void 0 ? void 0 : holeAt(n);
+        return hole ? `{${hole.expr}}` : whole;
+      });
+    case "rust":
+      return spliceRustHoles(escaped, holes);
+    default:
+      throw new UnknownSyntaxError(`no interpolation syntax for extractor "${extractor}"`);
+  }
+}
+function spliceRustHoles(escaped, holes) {
+  const implicit = holes.filter((h) => h.expr === "" || h.expr.startsWith(":")).sort((a, b) => a.index - b.index);
+  const seen = [];
+  for (const m of escaped.matchAll(BRACE_ORDINAL)) {
+    if (m[1] !== void 0 && implicit.some((h) => h.index === Number(m[1]))) seen.push(Number(m[1]));
+  }
+  const inOrder = seen.length === implicit.length && seen.every((v, i2) => v === implicit[i2].index);
+  if (!inOrder && implicit.some((h) => h.expr.includes(".*"))) {
+    throw new Error("a `{:.*}` placeholder takes two arguments and cannot be reordered; keep the source order");
+  }
+  const position = new Map(implicit.map((h, i2) => [h.index, i2]));
+  return escaped.replace(BRACE_ORDINAL, (whole, n) => {
+    if (n === void 0) return whole;
+    const hole = holes.find((h) => h.index === Number(n));
+    if (!hole) return whole;
+    const at = inOrder ? void 0 : position.get(hole.index);
+    return `{${at ?? ""}${hole.expr}}`;
+  });
+}
+function needsYamlQuoting(text) {
+  if (text === "") return true;
+  if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(text)) return true;
+  if (/:(?:\s|$)|\s#/.test(text)) return true;
+  if (/^(y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF|null|Null|NULL|~)$/.test(text)) return true;
+  if (/^[\d.+-]/.test(text) && !Number.isNaN(Number(text))) return true;
+  if (/^\s|\s$/.test(text)) return true;
+  return false;
+}
+function hasBalancedPlaceables(text) {
+  let depth = 0;
+  for (const c2 of text.replace(/\{\s*"(?:[^"\\]|\\.)*"\s*\}/g, "")) {
+    if (c2 === "{") depth++;
+    else if (c2 === "}" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+function indentContinuations(text, indent) {
+  return text.split("\n").map((l, i2) => i2 === 0 || l === "" ? l : indent + l).join("\n");
+}
+function dedentContinuations(text, indent) {
+  return text.split("\n").map((l, i2) => i2 > 0 && l.startsWith(indent) ? l.slice(indent.length) : l).join("\n");
+}
+function toAscii(text, syntax) {
+  if (!/[^\x00-\x7F]/.test(text)) return text;
+  switch (syntax) {
+    case "js-single":
+    case "js-double":
+    case "js-template":
+    case "json-string":
+      return [...text].map((c2) => {
+        const code = c2.codePointAt(0);
+        if (code < 128) return c2;
+        return code > 65535 ? [...c2].map((u) => "\\u" + u.charCodeAt(0).toString(16).padStart(4, "0")).join("") : "\\u" + code.toString(16).padStart(4, "0");
+      }).join("");
+    case "rust-string":
+      return [...text].map((c2) => c2.codePointAt(0) < 128 ? c2 : `\\u{${c2.codePointAt(0).toString(16)}}`).join("");
+    case "html-text":
+    case "html-attr":
+    case "jsx-text":
+      return [...text].map((c2) => c2.codePointAt(0) < 128 ? c2 : `&#${c2.codePointAt(0)};`).join("");
+    default:
+      return text;
+  }
+}
+function unescapeBackslashes(text) {
+  return text.replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, esc) => {
+    if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16));
+    if (esc.length > 1) return String.fromCharCode(parseInt(esc.slice(1), 16));
+    return esc === "n" ? "\n" : esc === "r" ? "\r" : esc === "t" ? "	" : esc;
+  });
+}
+function unescapeFor(syntax, text, opts = {}) {
+  switch (syntax) {
+    case "strings":
+    case "properties":
+      return decodeCatalog(text, syntax);
+    case "js-single":
+    case "js-double":
+    case "js-template":
+      return unescapeBackslashes(text);
+    case "json-string":
+      try {
+        return JSON.parse(`"${text}"`);
+      } catch {
+        return text;
+      }
+    case "jsx-attr-string":
+    case "html-attr":
+    case "html-text":
+    case "jsx-text":
+      return text.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&#123;/g, "{").replace(/&#125;/g, "}").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    case "yaml-scalar":
+      if (opts.quote === '"') return unescapeBackslashes(text);
+      if (opts.quote === "'") return text.replace(/''/g, "'");
+      return text.startsWith("'") && text.endsWith("'") ? text.slice(1, -1).replace(/''/g, "'") : text;
+    case "yaml-block":
+      return opts.blockIndent ? text.split("\n").map((l) => l.startsWith(opts.blockIndent) ? l.slice(opts.blockIndent.length) : l).join("\n") : text;
+    case "md-text":
+      return text.replace(/^(\s*)\\([#>*+-])/, "$1$2").replace(/^(\s*\d{1,9})\\([.)])/, "$1$2");
+    case "css-string":
+      return text.replace(/\\a /g, "\n").replace(/\\(["'])/g, "$1");
+    case "css-comment":
+    case "block-comment":
+      return text.replace(/\*\\\//g, "*/");
+    // Six of these used to hold a COPY OF THE ESCAPER rather than its inverse,
+    // and the round-trip corpus in `tests/apply.test.ts` covered exactly the
+    // eight syntaxes that were right — so `apply`'s self-check, the thing that
+    // turns an escaper bug into a loud refusal, was comparing escape(escape(x))
+    // against x for every format below. It passed on text with nothing to
+    // escape, which is most text, and would have refused a correct write on any
+    // comment containing a backslash.
+    case "line-comment":
+      return text;
+    case "po-string":
+      return unescapeBackslashes(text);
+    case "toml-basic":
+      return unescapeBackslashes(text);
+    case "toml-literal":
+      return text;
+    case "toml-multi-basic":
+      return text.replace(/\\"/g, '"');
+    case "toml-multi-literal":
+      return text;
+    case "ftl-pattern":
+      return dedentContinuations(text, opts.blockIndent ?? "").replace(/\{"\{"\}/g, "{");
+    case "dockerfile-value":
+      return text.replace(/\\(["\\])/g, "$1");
+    case "py-triple": {
+      const q = opts.quote === "'''" ? "'" : '"';
+      return text.split(`\\${q}\\${q}\\${q}`).join(q.repeat(3)).replace(/\\([\\"'])/g, "$1");
+    }
+    case "sql-string":
+      return text.replace(/''/g, "'");
+    case "rust-string":
+      return text.replace(/\\(u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[\s\S])/g, (_, esc) => {
+        if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1).replace(/_/g, ""), 16));
+        if (esc.length === 3 && esc[0] === "x") return String.fromCharCode(parseInt(esc.slice(1), 16));
+        const simple = { n: "\n", r: "\r", t: "	", "0": "\0" };
+        return simple[esc] ?? esc;
+      });
+    case "py-raw":
+    case "rust-raw":
+    case "rust-block-comment":
+      return text;
+    case "plain":
+      return text;
+  }
+}
+
 // src/extract/ts.ts
 var COMPARISON_OPERATORS = /* @__PURE__ */ new Set(["===", "!==", "==", "!="]);
 var PERSIST_CALLEES = /* @__PURE__ */ new Set([
@@ -34534,6 +35132,8 @@ function decodeString(node) {
     else if (child.type === "escape_sequence") {
       escapes = true;
       value += decodeEscape(child.text);
+    } else if (child.type === "html_character_reference") {
+      value += unescapeFor("jsx-attr-string", child.text);
     }
   }
   return { value, quote, escapes };
@@ -35706,104 +36306,6 @@ function extractRust(file, text, map) {
   }
   sites.sort((a, b) => a.span.start - b.span.start);
   return { sites, claimedBytes: map.byteOf(complete ? n : i2), complete };
-}
-
-// src/identity.ts
-import { createHash as createHash4 } from "crypto";
-function siteId(siteKey) {
-  return "ul_" + sha1(siteKey).slice(0, 12);
-}
-function sha256(s) {
-  return createHash4("sha256").update(s, "utf8").digest("hex");
-}
-function contentHash(value) {
-  return sha1(value.normalize("NFC")).slice(0, 8);
-}
-function dupKey(value) {
-  return sha1(normalizeForGrouping(value)).slice(0, 6);
-}
-function normalizeForGrouping(value) {
-  return value.normalize("NFC").replace(/\s+/g, " ").trim();
-}
-function anchor(file, path) {
-  return `${file}#${path}`;
-}
-function pointerSegment(key) {
-  return key.replace(/~/g, "~0").replace(/\//g, "~1");
-}
-function pointer(segments) {
-  if (segments.length === 0) return "";
-  return "/" + segments.map((s) => typeof s === "number" ? String(s) : pointerSegment(s)).join("/");
-}
-function reconcile(previous, current) {
-  const out2 = [];
-  const unmatchedPrev = new Map(previous.map((p) => [p.siteKey, p]));
-  const takenPrev = /* @__PURE__ */ new Set();
-  const remainingCurrent = [];
-  for (const cur of current) {
-    const prev = unmatchedPrev.get(cur.siteKey);
-    if (prev && !takenPrev.has(prev.siteKey)) {
-      takenPrev.add(prev.siteKey);
-      out2.push({ tier: "same", previous: prev, current: cur });
-    } else {
-      remainingCurrent.push(cur);
-    }
-  }
-  const leftoverPrev = previous.filter((p) => !takenPrev.has(p.siteKey));
-  const byContent = index(leftoverPrev, (p) => `${p.file}\0${p.surface}\0${p.contentHash}`);
-  const afterTier2 = [];
-  for (const cur of remainingCurrent) {
-    const key = `${cur.file}\0${cur.surface}\0${cur.contentHash}`;
-    const candidates = byContent.get(key);
-    const prev = candidates?.find((p) => !takenPrev.has(p.siteKey));
-    if (prev) {
-      takenPrev.add(prev.siteKey);
-      out2.push({ tier: "moved", previous: prev, current: cur });
-    } else {
-      afterTier2.push(cur);
-    }
-  }
-  const byDup = index(
-    previous.filter((p) => !takenPrev.has(p.siteKey)),
-    (p) => `${p.file}\0${p.surface}\0${p.dupKey}`
-  );
-  for (const cur of afterTier2) {
-    const key = `${cur.file}\0${cur.surface}\0${cur.dupKey}`;
-    const prev = byDup.get(key)?.find((p) => !takenPrev.has(p.siteKey) && ordinalDistance(p.siteKey, cur.siteKey) <= 3);
-    if (prev) {
-      takenPrev.add(prev.siteKey);
-      out2.push({ tier: "renumbered", previous: prev, current: cur });
-    } else {
-      out2.push({ tier: "added", previous: null, current: cur });
-    }
-  }
-  for (const prev of previous) {
-    if (!takenPrev.has(prev.siteKey)) out2.push({ tier: "removed", previous: prev, current: null });
-  }
-  return out2;
-}
-function index(items, key) {
-  const m = /* @__PURE__ */ new Map();
-  for (const it of items) {
-    const k = key(it);
-    const list = m.get(k);
-    if (list) list.push(it);
-    else m.set(k, [it]);
-  }
-  return m;
-}
-function ordinalDistance(a, b) {
-  const shapeA = a.replace(/\d+/g, "#");
-  const shapeB = b.replace(/\d+/g, "#");
-  if (shapeA !== shapeB) return Infinity;
-  const numsA = (a.match(/\d+/g) ?? []).map(Number);
-  const numsB = (b.match(/\d+/g) ?? []).map(Number);
-  if (numsA.length !== numsB.length) return Infinity;
-  let worst = 0;
-  for (let i2 = 0; i2 < numsA.length; i2++) {
-    worst = Math.max(worst, Math.abs(numsA[i2] - numsB[i2]));
-  }
-  return worst;
 }
 
 // src/extract/json.ts
@@ -37305,157 +37807,6 @@ function splitLines3(text) {
     }
   }
   return out2;
-}
-
-// src/extract/catalog.ts
-function decodeCatalog(raw, format) {
-  const text = format === "properties" ? raw.replace(/\\\r?\n[ \t\f]*/g, "") : raw;
-  let out2 = "";
-  for (let i2 = 0; i2 < text.length; i2++) {
-    const ch = text[i2];
-    if (ch !== "\\") {
-      out2 += ch;
-      continue;
-    }
-    const next = text[++i2];
-    if (next === void 0) throw new Error("unterminated escape");
-    if (next === "u" || format === "strings" && next === "U") {
-      const hex = text.slice(i2 + 1, i2 + 5);
-      if (!/^[0-9a-f]{4}$/i.test(hex)) throw new Error("invalid Unicode escape");
-      out2 += String.fromCharCode(parseInt(hex, 16));
-      i2 += 4;
-    } else if ("nrtf".includes(next)) {
-      out2 += { n: "\n", r: "\r", t: "	", f: "\f" }[next];
-    } else if (next === "b" && format === "strings") out2 += "\b";
-    else if (format === "properties" || next === '"' || next === "\\") out2 += next;
-    else throw new Error(`unsupported escape \\${next}`);
-  }
-  return out2;
-}
-function encodeCatalog(text, format) {
-  let out2 = "";
-  for (let i2 = 0; i2 < text.length; i2++) {
-    const ch = text[i2], code = text.charCodeAt(i2);
-    if (ch === "\\") out2 += "\\\\";
-    else if (ch === '"' && format === "strings") out2 += '\\"';
-    else if (ch === " " && format === "properties" && i2 === 0) out2 += "\\ ";
-    else if (code < 32 || code > 126) out2 += `\\${format === "strings" ? "U" : "u"}${code.toString(16).padStart(4, "0")}`;
-    else out2 += ch;
-  }
-  return out2;
-}
-function extractCatalog(file, text, map, format) {
-  const sites = [], keys = /* @__PURE__ */ new Set();
-  function emit2(key, start2, end, quote) {
-    if (keys.has(key)) throw new Error(`duplicate key ${JSON.stringify(key)}`);
-    keys.add(key);
-    const a = map.lineColOf(start2), b = map.lineColOf(end);
-    const valueStart = start2 + (quote ? 1 : 0), valueEnd = end - (quote ? 1 : 0);
-    sites.push({
-      file,
-      path: pointer([key]),
-      kind: "scalar",
-      span: { start: map.byteOf(start2), end: map.byteOf(end) },
-      valueSpan: { start: map.byteOf(valueStart), end: map.byteOf(valueEnd) },
-      raw: text.slice(start2, end),
-      value: decodeCatalog(text.slice(valueStart, valueEnd), format),
-      quote,
-      escapes: true,
-      holes: [],
-      line: a.line,
-      col: a.col,
-      endLine: b.line,
-      endCol: b.col,
-      extractor: format,
-      tier: "structural",
-      container: { isKey: false }
-    });
-  }
-  try {
-    if (format === "strings") {
-      let i2 = 0;
-      const skip = () => {
-        for (; ; ) {
-          while (/\s/.test(text[i2] ?? "") && i2 < text.length) i2++;
-          if (text.startsWith("//", i2)) {
-            i2 = text.indexOf("\n", i2);
-            if (i2 < 0) i2 = text.length;
-          } else if (text.startsWith("/*", i2)) {
-            const end = text.indexOf("*/", i2 + 2);
-            if (end < 0) throw new Error("unterminated comment");
-            i2 = end + 2;
-          } else break;
-        }
-      };
-      const quoted = () => {
-        const start2 = i2;
-        if (text[i2++] !== '"') throw new Error("expected a double-quoted string");
-        while (i2 < text.length) {
-          if (text[i2] === "\n" || text[i2] === "\r") throw new Error("literal multiline strings are unsupported; use escapes");
-          if (text[i2] === "\\") {
-            i2 += 2;
-            continue;
-          }
-          if (text[i2++] === '"') return { start: start2, end: i2 };
-        }
-        throw new Error("unterminated quoted string");
-      };
-      skip();
-      while (i2 < text.length) {
-        const key = quoted(), decoded3 = decodeCatalog(text.slice(key.start + 1, key.end - 1), format);
-        skip();
-        if (text[i2++] !== "=") throw new Error("expected =");
-        skip();
-        const value = quoted();
-        skip();
-        if (text[i2++] !== ";") throw new Error("expected ;");
-        emit2(decoded3, value.start, value.end, '"');
-        skip();
-      }
-    } else {
-      if (/\r(?!\n)/.test(text)) throw new Error("CR-only properties lines are unsupported; use LF or CRLF");
-      let start2 = 0;
-      while (start2 < text.length) {
-        let end = text.indexOf("\n", start2);
-        if (end < 0) end = text.length;
-        let contentEnd = end > start2 && text[end - 1] === "\r" ? end - 1 : end;
-        const line2 = text.slice(start2, contentEnd);
-        if (/^[ \t\f]*(?:[#!]|$)/.test(line2)) {
-          start2 = end + 1;
-          continue;
-        }
-        let i2 = start2;
-        while (/[ \t\f]/.test(text[i2] ?? "") && i2 < contentEnd) i2++;
-        const keyStart = i2;
-        while (i2 < contentEnd) {
-          if (text[i2] === "\\") {
-            i2 += 2;
-            continue;
-          }
-          if (/[=: \t\f]/.test(text[i2])) break;
-          i2++;
-        }
-        if (i2 > contentEnd) throw new Error("continued keys are unsupported");
-        if (i2 === contentEnd) throw new Error("properties keys without a separator are unsupported; use key=");
-        const key = decodeCatalog(text.slice(keyStart, i2), format);
-        while (i2 < contentEnd && /[ \t\f]/.test(text[i2])) i2++;
-        if (text[i2] === "=" || text[i2] === ":") i2++;
-        while (i2 < contentEnd && /[ \t\f]/.test(text[i2])) i2++;
-        const valueStart = i2;
-        while ((/\\+$/.exec(text.slice(start2, contentEnd))?.[0].length ?? 0) % 2 === 1) {
-          if (end === text.length) throw new Error("unterminated continuation");
-          end = text.indexOf("\n", end + 1);
-          if (end < 0) end = text.length;
-          contentEnd = text[end - 1] === "\r" ? end - 1 : end;
-        }
-        emit2(key, valueStart, contentEnd, null);
-        start2 = end + 1;
-      }
-    }
-    return { sites, keys, claimedBytes: map.byteOf(text.length), complete: true };
-  } catch (error) {
-    return { sites: [], keys: /* @__PURE__ */ new Set(), claimedBytes: 0, complete: false, problem: error.message };
-  }
 }
 
 // src/plural/fluent.ts
@@ -41397,355 +41748,6 @@ var SUFFIX_TOKENS = {
   plural: "other"
 };
 var SUFFIX_RE = new RegExp(`^(.*?)([_.])(?:(ordinal)[_.])?(${Object.keys(SUFFIX_TOKENS).join("|")})$`);
-
-// src/escape.ts
-var UnknownSyntaxError = class extends Error {
-  constructor(detail) {
-    super(detail);
-    this.detail = detail;
-    this.name = "UnknownSyntaxError";
-  }
-  detail;
-};
-function syntaxFor(site3) {
-  switch (site3.extractor) {
-    case "strings":
-      return "strings";
-    case "properties":
-      return "properties";
-    case "ts-ast":
-      if (site3.kind === "jsx-text") return "jsx-text";
-      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
-      if (site3.quote === "`") return "js-template";
-      if (site3.quote === '"') return site3.kind === "attr" ? "jsx-attr-string" : "js-double";
-      if (site3.quote === "'") return "js-single";
-      return "js-single";
-    case "json":
-      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
-      return "json-string";
-    case "yaml":
-      if (site3.kind === "comment") return "line-comment";
-      if (site3.kind === "block-scalar") return "yaml-block";
-      return "yaml-scalar";
-    case "markdown":
-      return "md-text";
-    case "html":
-      if (site3.kind === "attr") return "html-attr";
-      if (site3.kind === "comment") return "block-comment";
-      return "html-text";
-    case "css":
-      return site3.kind === "comment" ? "css-comment" : "css-string";
-    case "text":
-      return "plain";
-    case "po":
-      return site3.kind === "comment" ? "line-comment" : "po-string";
-    case "toml":
-      if (site3.kind === "comment") return "line-comment";
-      if (site3.raw.startsWith('"""')) return "toml-multi-basic";
-      if (site3.raw.startsWith("'''")) return "toml-multi-literal";
-      return site3.quote === "'" ? "toml-literal" : "toml-basic";
-    case "ftl":
-      return site3.kind === "comment" ? "line-comment" : "ftl-pattern";
-    case "dockerfile":
-      return site3.kind === "comment" ? "line-comment" : "dockerfile-value";
-    case "python-ast":
-      if (site3.quote && /^[a-z]*r[a-z]*["']/i.test(site3.raw)) return "py-raw";
-      if (site3.quote === '"""' || site3.quote === "'''") return "py-triple";
-      if (site3.kind === "comment") return "line-comment";
-      return site3.quote === '"' ? "js-double" : "js-single";
-    case "shell-ast":
-      return "line-comment";
-    case "sql":
-      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "block-comment" : "line-comment";
-      return "sql-string";
-    case "rust":
-      if (site3.kind === "comment") return site3.raw.startsWith("/*") ? "rust-block-comment" : "line-comment";
-      return site3.quote?.startsWith("r") ? "rust-raw" : "rust-string";
-    default:
-      throw new UnknownSyntaxError(`no escaper for extractor "${site3.extractor}"`);
-  }
-}
-var BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g;
-var HOST_SPELLED = /* @__PURE__ */ new Set([
-  "md-text",
-  "html-text",
-  "html-attr",
-  "ftl-pattern",
-  "toml-multi-basic",
-  "css-string"
-]);
-function escapeFor(syntax, text, opts = {}) {
-  const out2 = escapeRaw(syntax, text, opts);
-  return opts.asciiOnly ? toAscii(out2, syntax) : out2;
-}
-function escapeRaw(syntax, text, opts) {
-  switch (syntax) {
-    case "strings":
-    case "properties":
-      return encodeCatalog(text, syntax);
-    case "js-single":
-      return text.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
-    case "js-double":
-      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r");
-    case "jsx-attr-string":
-      return opts.quote === "'" ? text.replace(/'/g, "&apos;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : text.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    case "js-template":
-      return text.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
-    case "jsx-text":
-      return text.replace(/[{}]/g, (c2) => c2 === "{" ? "&#123;" : "&#125;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    case "json-string":
-      return JSON.stringify(text).slice(1, -1);
-    case "yaml-scalar":
-      if (opts.quote === '"') {
-        return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
-      }
-      if (/[\r\n]/.test(text)) {
-        throw new Error("only a double-quoted or block YAML scalar can hold a line break");
-      }
-      if (opts.quote === "'") return text.replace(/'/g, "''");
-      return needsYamlQuoting(text) ? `'${text.replace(/'/g, "''")}'` : text;
-    case "yaml-block":
-      return opts.blockIndent ? text.split("\n").map((l) => l === "" ? l : opts.blockIndent + l).join("\n") : text;
-    case "md-text":
-      if (opts.atLineStart === false) return text;
-      return text.replace(/^(\s*)(?=(?:#{1,6}|[*+-])(?:\s|$)|>)/, "$1\\").replace(/^(\s*\d{1,9})(?=[.)](?:\s|$))/, "$1\\");
-    case "html-text":
-      return text.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    case "html-attr":
-      return opts.quote === "'" ? text.replace(BARE_AMPERSAND, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;") : text.replace(BARE_AMPERSAND, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-    case "css-string":
-      return text.replace(/\\[\s\S]|["']/g, (m) => m === (opts.quote ?? '"') ? "\\" + m : m).replace(/\r?\n/g, "\\a ");
-    case "css-comment":
-    case "block-comment":
-      return text.replace(/\*\//g, "*\\/");
-    case "line-comment":
-      return text.replace(/\r?\n/g, " ");
-    case "po-string":
-      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
-    case "toml-basic":
-      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
-    case "toml-literal":
-      if (/['\r\n]/.test(text)) {
-        throw new Error("a TOML literal string has no escapes, so it cannot hold an apostrophe or a line break");
-      }
-      return text;
-    case "toml-multi-basic":
-      return text.replace(/\\[\s\S]|""(?=")|"$/g, (m) => m === '""' ? '""\\' : m === '"' ? '\\"' : m);
-    case "toml-multi-literal":
-      if (text.includes("'''") || text.endsWith("'")) {
-        throw new Error("a TOML literal string has no escapes, so it cannot hold its own delimiter");
-      }
-      return text;
-    case "ftl-pattern":
-      return indentContinuations(hasBalancedPlaceables(text) ? text : text.replace(/\{/g, '{"{"}'), opts.blockIndent ?? "");
-    case "dockerfile-value":
-      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ");
-    case "py-triple": {
-      const delimiter = opts.quote === "'''" ? "'''" : '"""';
-      const q = delimiter[0];
-      return text.replace(/\\/g, "\\\\").split(delimiter).join(`\\${q}\\${q}\\${q}`).replace(new RegExp(`\\${q}$`), `\\${q}`);
-    }
-    case "py-raw": {
-      const quote = opts.quote ?? '"';
-      const bare = text.replace(/\\[\s\S]/g, "");
-      const ends = bare.includes(quote) || bare.endsWith("\\") || bare.endsWith(quote[0]);
-      if (ends || quote.length === 1 && /[\r\n]/.test(text)) {
-        throw new Error(`a raw string delimited by ${quote} has no escapes, so it cannot hold this text`);
-      }
-      return text;
-    }
-    case "sql-string":
-      return text.replace(/'/g, "''").replace(/\r?\n/g, " ");
-    case "rust-string":
-      return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
-    case "rust-raw": {
-      const closer = '"' + (opts.quote ?? "").replace(/[^#]/g, "");
-      if (text.includes(closer)) {
-        throw new Error(`a raw string delimited by ${closer} cannot contain it; refusing to end the string early`);
-      }
-      return text;
-    }
-    case "rust-block-comment": {
-      let depth = 0;
-      for (const m of text.matchAll(/\/\*|\*\//g)) {
-        depth += m[0] === "/*" ? 1 : -1;
-        if (depth < 0) break;
-      }
-      if (depth !== 0) throw new Error("unbalanced block-comment markers would change where this Rust comment ends");
-      return text;
-    }
-    case "plain":
-      return text;
-  }
-}
-var BRACE_ORDINAL = /\{\{|\}\}|\{(\d+)\}/g;
-function spliceHoles(extractor, escaped, holes) {
-  const holeAt = (n) => holes.find((h) => h.index === Number(n));
-  switch (extractor) {
-    case "ts-ast":
-      return escaped.replace(/\{(\d+)\}/g, (whole, n) => {
-        const hole = holeAt(n);
-        return hole ? "${" + hole.expr + "}" : whole;
-      });
-    case "python-ast":
-      return escaped.replace(BRACE_ORDINAL, (whole, n) => {
-        const hole = n === void 0 ? void 0 : holeAt(n);
-        return hole ? `{${hole.expr}}` : whole;
-      });
-    case "rust":
-      return spliceRustHoles(escaped, holes);
-    default:
-      throw new UnknownSyntaxError(`no interpolation syntax for extractor "${extractor}"`);
-  }
-}
-function spliceRustHoles(escaped, holes) {
-  const implicit = holes.filter((h) => h.expr === "" || h.expr.startsWith(":")).sort((a, b) => a.index - b.index);
-  const seen = [];
-  for (const m of escaped.matchAll(BRACE_ORDINAL)) {
-    if (m[1] !== void 0 && implicit.some((h) => h.index === Number(m[1]))) seen.push(Number(m[1]));
-  }
-  const inOrder = seen.length === implicit.length && seen.every((v, i2) => v === implicit[i2].index);
-  if (!inOrder && implicit.some((h) => h.expr.includes(".*"))) {
-    throw new Error("a `{:.*}` placeholder takes two arguments and cannot be reordered; keep the source order");
-  }
-  const position = new Map(implicit.map((h, i2) => [h.index, i2]));
-  return escaped.replace(BRACE_ORDINAL, (whole, n) => {
-    if (n === void 0) return whole;
-    const hole = holes.find((h) => h.index === Number(n));
-    if (!hole) return whole;
-    const at = inOrder ? void 0 : position.get(hole.index);
-    return `{${at ?? ""}${hole.expr}}`;
-  });
-}
-function needsYamlQuoting(text) {
-  if (text === "") return true;
-  if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(text)) return true;
-  if (/:(?:\s|$)|\s#/.test(text)) return true;
-  if (/^(y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF|null|Null|NULL|~)$/.test(text)) return true;
-  if (/^[\d.+-]/.test(text) && !Number.isNaN(Number(text))) return true;
-  if (/^\s|\s$/.test(text)) return true;
-  return false;
-}
-function hasBalancedPlaceables(text) {
-  let depth = 0;
-  for (const c2 of text.replace(/\{\s*"(?:[^"\\]|\\.)*"\s*\}/g, "")) {
-    if (c2 === "{") depth++;
-    else if (c2 === "}" && --depth < 0) return false;
-  }
-  return depth === 0;
-}
-function indentContinuations(text, indent) {
-  return text.split("\n").map((l, i2) => i2 === 0 || l === "" ? l : indent + l).join("\n");
-}
-function dedentContinuations(text, indent) {
-  return text.split("\n").map((l, i2) => i2 > 0 && l.startsWith(indent) ? l.slice(indent.length) : l).join("\n");
-}
-function toAscii(text, syntax) {
-  if (!/[^\x00-\x7F]/.test(text)) return text;
-  switch (syntax) {
-    case "js-single":
-    case "js-double":
-    case "js-template":
-    case "json-string":
-      return [...text].map((c2) => {
-        const code = c2.codePointAt(0);
-        if (code < 128) return c2;
-        return code > 65535 ? [...c2].map((u) => "\\u" + u.charCodeAt(0).toString(16).padStart(4, "0")).join("") : "\\u" + code.toString(16).padStart(4, "0");
-      }).join("");
-    case "rust-string":
-      return [...text].map((c2) => c2.codePointAt(0) < 128 ? c2 : `\\u{${c2.codePointAt(0).toString(16)}}`).join("");
-    case "html-text":
-    case "html-attr":
-    case "jsx-text":
-      return [...text].map((c2) => c2.codePointAt(0) < 128 ? c2 : `&#${c2.codePointAt(0)};`).join("");
-    default:
-      return text;
-  }
-}
-function unescapeBackslashes(text) {
-  return text.replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, esc) => {
-    if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16));
-    if (esc.length > 1) return String.fromCharCode(parseInt(esc.slice(1), 16));
-    return esc === "n" ? "\n" : esc === "r" ? "\r" : esc === "t" ? "	" : esc;
-  });
-}
-function unescapeFor(syntax, text, opts = {}) {
-  switch (syntax) {
-    case "strings":
-    case "properties":
-      return decodeCatalog(text, syntax);
-    case "js-single":
-    case "js-double":
-    case "js-template":
-      return unescapeBackslashes(text);
-    case "json-string":
-      try {
-        return JSON.parse(`"${text}"`);
-      } catch {
-        return text;
-      }
-    case "jsx-attr-string":
-    case "html-attr":
-    case "html-text":
-    case "jsx-text":
-      return text.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&#123;/g, "{").replace(/&#125;/g, "}").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    case "yaml-scalar":
-      if (opts.quote === '"') return unescapeBackslashes(text);
-      if (opts.quote === "'") return text.replace(/''/g, "'");
-      return text.startsWith("'") && text.endsWith("'") ? text.slice(1, -1).replace(/''/g, "'") : text;
-    case "yaml-block":
-      return opts.blockIndent ? text.split("\n").map((l) => l.startsWith(opts.blockIndent) ? l.slice(opts.blockIndent.length) : l).join("\n") : text;
-    case "md-text":
-      return text.replace(/^(\s*)\\([#>*+-])/, "$1$2").replace(/^(\s*\d{1,9})\\([.)])/, "$1$2");
-    case "css-string":
-      return text.replace(/\\a /g, "\n").replace(/\\(["'])/g, "$1");
-    case "css-comment":
-    case "block-comment":
-      return text.replace(/\*\\\//g, "*/");
-    // Six of these used to hold a COPY OF THE ESCAPER rather than its inverse,
-    // and the round-trip corpus in `tests/apply.test.ts` covered exactly the
-    // eight syntaxes that were right — so `apply`'s self-check, the thing that
-    // turns an escaper bug into a loud refusal, was comparing escape(escape(x))
-    // against x for every format below. It passed on text with nothing to
-    // escape, which is most text, and would have refused a correct write on any
-    // comment containing a backslash.
-    case "line-comment":
-      return text;
-    case "po-string":
-      return unescapeBackslashes(text);
-    case "toml-basic":
-      return unescapeBackslashes(text);
-    case "toml-literal":
-      return text;
-    case "toml-multi-basic":
-      return text.replace(/\\"/g, '"');
-    case "toml-multi-literal":
-      return text;
-    case "ftl-pattern":
-      return dedentContinuations(text, opts.blockIndent ?? "").replace(/\{"\{"\}/g, "{");
-    case "dockerfile-value":
-      return text.replace(/\\(["\\])/g, "$1");
-    case "py-triple": {
-      const q = opts.quote === "'''" ? "'" : '"';
-      return text.split(`\\${q}\\${q}\\${q}`).join(q.repeat(3)).replace(/\\([\\"'])/g, "$1");
-    }
-    case "sql-string":
-      return text.replace(/''/g, "'");
-    case "rust-string":
-      return text.replace(/\\(u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[\s\S])/g, (_, esc) => {
-        if (esc.startsWith("u{")) return String.fromCodePoint(parseInt(esc.slice(2, -1).replace(/_/g, ""), 16));
-        if (esc.length === 3 && esc[0] === "x") return String.fromCharCode(parseInt(esc.slice(1), 16));
-        const simple = { n: "\n", r: "\r", t: "	", "0": "\0" };
-        return simple[esc] ?? esc;
-      });
-    case "py-raw":
-    case "rust-raw":
-    case "rust-block-comment":
-      return text;
-    case "plain":
-      return text;
-  }
-}
 
 // src/plural/annotate.ts
 import { existsSync as existsSync15, readFileSync as readFileSync24 } from "fs";

@@ -20,6 +20,11 @@ const valuesOf = (sites: RawSite[]) => sites.map((s) => s.value)
 const find = (sites: RawSite[], value: string) => sites.find((s) => s.value === value)
 
 describe('what a symbol indexer misses', () => {
+  it('keeps the characters a JSX attribute writes as entities', () => {
+    const { sites } = parse('export const A = () => <p title="L&apos;aide &amp; le support&nbsp;!">x</p>')
+    expect(valuesOf(sites)).toContain("L'aide & le support&nbsp;!")
+  })
+
   it('finds JSX text', () => {
     // codeindex's STRING_NODE regex does not match `jsx_text`, so the visible
     // text of a React component is invisible to it.
