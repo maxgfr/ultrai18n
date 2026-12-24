@@ -153,7 +153,7 @@ const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g
  * Two spellings of one text are then equal, so a round trip is compared after
  * decoding both sides.
  */
-export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>(['html-text', 'html-attr'])
+export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>(['md-text', 'html-text', 'html-attr'])
 
 /**
  * Produce the bytes to write for `text` inside `syntax`.
@@ -206,7 +206,10 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       // Escaping every `*` would turn prose into a thicket of backslashes, and
       // escaping one mid-line — in a table cell, say — turns `**bold**` into a
       // visible `\**bold**`, which is the same class of damage in miniature.
-      return opts.atLineStart === false ? text : text.replace(/^(\s*)([#>*+-]|\d+[.)])/, '$1\\$2')
+      if (opts.atLineStart === false) return text
+      return text
+        .replace(/^(\s*)(?=(?:#{1,6}|[*+-])(?:\s|$)|>)/, '$1\\')
+        .replace(/^(\s*\d{1,9})(?=[.)](?:\s|$))/, '$1\\')
     case 'html-text':
       return text.replace(BARE_AMPERSAND, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     case 'html-attr':
@@ -436,7 +439,7 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
         ? text.split('\n').map((l) => (l.startsWith(opts.blockIndent!) ? l.slice(opts.blockIndent!.length) : l)).join('\n')
         : text
     case 'md-text':
-      return text.replace(/^(\s*)\\([#>*+-]|\d+[.)])/, '$1$2')
+      return text.replace(/^(\s*)\\([#>*+-])/, '$1$2').replace(/^(\s*\d{1,9})\\([.)])/, '$1$2')
     case 'css-comment':
     case 'block-comment':
       return text.replace(/\*\\\//g, '*/')

@@ -124,6 +124,19 @@ describe('escaping', () => {
     )
   })
 
+  it('escapes a Markdown marker only where it would open a block', async () => {
+    write('a.md', '**Attention** : à lire.\n\n3.5 millions de personnes.\n\n*Merci* à tous.\n\nVersion à venir.\n\nEn premier.\n\n\\* Champ requis.\n')
+    await translateFirst('a.md', (v) => v.includes('Attention'), '**Warning**: read this.')
+    await translateFirst('a.md', (v) => v.includes('millions'), '3.5 million people.')
+    await translateFirst('a.md', (v) => v.includes('Merci'), '*Thanks* to all.')
+    await translateFirst('a.md', (v) => v.includes('Version'), '2. is next.')
+    await translateFirst('a.md', (v) => v.includes('premier'), '- first.')
+    await translateFirst('a.md', (v) => v.includes('requis'), '\\* Required field.')
+    expect(read('a.md')).toBe(
+      '**Warning**: read this.\n\n3.5 million people.\n\n*Thanks* to all.\n\n2\\. is next.\n\n\\- first.\n\n\\* Required field.\n',
+    )
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

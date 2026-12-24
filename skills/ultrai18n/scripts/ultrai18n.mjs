@@ -41463,7 +41463,7 @@ function syntaxFor(site3) {
   }
 }
 var BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g;
-var HOST_SPELLED = /* @__PURE__ */ new Set(["html-text", "html-attr"]);
+var HOST_SPELLED = /* @__PURE__ */ new Set(["md-text", "html-text", "html-attr"]);
 function escapeFor(syntax, text, opts = {}) {
   const out2 = escapeRaw(syntax, text, opts);
   return opts.asciiOnly ? toAscii(out2, syntax) : out2;
@@ -41492,7 +41492,8 @@ function escapeRaw(syntax, text, opts) {
     case "yaml-block":
       return opts.blockIndent ? text.split("\n").map((l) => l === "" ? l : opts.blockIndent + l).join("\n") : text;
     case "md-text":
-      return opts.atLineStart === false ? text : text.replace(/^(\s*)([#>*+-]|\d+[.)])/, "$1\\$2");
+      if (opts.atLineStart === false) return text;
+      return text.replace(/^(\s*)(?=(?:#{1,6}|[*+-])(?:\s|$)|>)/, "$1\\").replace(/^(\s*\d{1,9})(?=[.)](?:\s|$))/, "$1\\");
     case "html-text":
       return text.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     case "html-attr":
@@ -41641,7 +41642,7 @@ function unescapeFor(syntax, text, opts = {}) {
     case "yaml-block":
       return opts.blockIndent ? text.split("\n").map((l) => l.startsWith(opts.blockIndent) ? l.slice(opts.blockIndent.length) : l).join("\n") : text;
     case "md-text":
-      return text.replace(/^(\s*)\\([#>*+-]|\d+[.)])/, "$1$2");
+      return text.replace(/^(\s*)\\([#>*+-])/, "$1$2").replace(/^(\s*\d{1,9})\\([.)])/, "$1$2");
     case "css-comment":
     case "block-comment":
       return text.replace(/\*\\\//g, "*/");
