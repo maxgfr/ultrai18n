@@ -172,6 +172,15 @@ describe('escaping', () => {
     )
   })
 
+  it('keeps the lines and the escapes of a TOML multi-line string', async () => {
+    write('a.toml', 'a = """\nCeci est \\"long\\"\nsur deux lignes"""\nb = \'\'\'\nVoici C:\\nouveau\npour vous\'\'\'\n')
+    await translateFirst('a.toml', (v) => v.includes('Ceci'), '\nThis is \\"long\\"\non two """lines"')
+    await translateFirst('a.toml', (v) => v.includes('Voici'), "\nHere's C:\\new\nfor you")
+    expect(read('a.toml')).toBe(
+      'a = """\nThis is \\"long\\"\non two ""\\"lines\\""""\nb = \'\'\'\nHere\'s C:\\new\nfor you\'\'\'\n',
+    )
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

@@ -28,6 +28,9 @@ export type HostSyntax =
   | 'po-string'
   | 'toml-basic'
   | 'toml-literal'
+  /** `"""…"""` and `'''…'''`: line breaks are legal, and the site holds the raw text. */
+  | 'toml-multi-basic'
+  | 'toml-multi-literal'
   | 'ftl-pattern'
   | 'dockerfile-value'
   /**
@@ -94,6 +97,8 @@ export function syntaxFor(site: {
       return site.kind === 'comment' ? 'line-comment' : 'po-string'
     case 'toml':
       if (site.kind === 'comment') return 'line-comment'
+      if (site.raw.startsWith('"""')) return 'toml-multi-basic'
+      if (site.raw.startsWith("'''")) return 'toml-multi-literal'
       // A TOML literal string has no escape mechanism AT ALL, not even for its
       // own delimiter, so the two quote styles are genuinely different syntaxes
       // rather than one with a parameter.
@@ -157,7 +162,7 @@ const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g
  * decoding both sides.
  */
 export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>([
-  'md-text', 'html-text', 'html-attr', 'ftl-pattern',
+  'md-text', 'html-text', 'html-attr', 'ftl-pattern', 'toml-multi-basic',
 ])
 
 /**
@@ -250,6 +255,14 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       // `apply` skips for a file written in `\u` escapes.
       if (/['\r\n]/.test(text)) {
         throw new Error('a TOML literal string has no escapes, so it cannot hold an apostrophe or a line break')
+      }
+      return text
+    case 'toml-multi-basic':
+      // Only a third quote in a row, or one against the delimiter, ends it.
+      return text.replace(/\\[\s\S]|""(?=")|"$/g, (m) => (m === '""' ? '""\\' : m === '"' ? '\\"' : m))
+    case 'toml-multi-literal':
+      if (text.includes("'''") || text.endsWith("'")) {
+        throw new Error('a TOML literal string has no escapes, so it cannot hold its own delimiter')
       }
       return text
     case 'ftl-pattern':
@@ -514,6 +527,10 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
     case 'toml-literal':
       // Nothing is escapable here, so the inverse is identity. A value this
       // syntax cannot hold never gets this far: the escaper refuses it.
+      return text
+    case 'toml-multi-basic':
+      return text.replace(/\\"/g, '"')
+    case 'toml-multi-literal':
       return text
     case 'ftl-pattern':
       return dedentContinuations(text, opts.blockIndent ?? '').replace(/\{"\{"\}/g, '{')

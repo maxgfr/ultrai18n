@@ -41441,6 +41441,8 @@ function syntaxFor(site3) {
       return site3.kind === "comment" ? "line-comment" : "po-string";
     case "toml":
       if (site3.kind === "comment") return "line-comment";
+      if (site3.raw.startsWith('"""')) return "toml-multi-basic";
+      if (site3.raw.startsWith("'''")) return "toml-multi-literal";
       return site3.quote === "'" ? "toml-literal" : "toml-basic";
     case "ftl":
       return site3.kind === "comment" ? "line-comment" : "ftl-pattern";
@@ -41468,7 +41470,8 @@ var HOST_SPELLED = /* @__PURE__ */ new Set([
   "md-text",
   "html-text",
   "html-attr",
-  "ftl-pattern"
+  "ftl-pattern",
+  "toml-multi-basic"
 ]);
 function escapeFor(syntax, text, opts = {}) {
   const out2 = escapeRaw(syntax, text, opts);
@@ -41521,6 +41524,13 @@ function escapeRaw(syntax, text, opts) {
     case "toml-literal":
       if (/['\r\n]/.test(text)) {
         throw new Error("a TOML literal string has no escapes, so it cannot hold an apostrophe or a line break");
+      }
+      return text;
+    case "toml-multi-basic":
+      return text.replace(/\\[\s\S]|""(?=")|"$/g, (m) => m === '""' ? '""\\' : m === '"' ? '\\"' : m);
+    case "toml-multi-literal":
+      if (text.includes("'''") || text.endsWith("'")) {
+        throw new Error("a TOML literal string has no escapes, so it cannot hold its own delimiter");
       }
       return text;
     case "ftl-pattern":
@@ -41701,6 +41711,10 @@ function unescapeFor(syntax, text, opts = {}) {
     case "toml-basic":
       return unescapeBackslashes(text);
     case "toml-literal":
+      return text;
+    case "toml-multi-basic":
+      return text.replace(/\\"/g, '"');
+    case "toml-multi-literal":
       return text;
     case "ftl-pattern":
       return dedentContinuations(text, opts.blockIndent ?? "").replace(/\{"\{"\}/g, "{");
