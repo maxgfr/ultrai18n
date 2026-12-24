@@ -529,17 +529,10 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
   // back the translation we meant. An escaper that is wrong for this particular
   // input fails loudly here instead of corrupting the file silently.
   //
-  // Only a JavaScript hole can be read back out of the bytes. In Python and Rust
-  // two holes can share one spelling (`{x}` twice, `{}` twice), so reversing
-  // the splice cannot tell them apart and the check reads the ordinals instead.
-  const forCheck = site.holes.length === 0
-    ? escaped
-    : site.extractor === 'ts-ast'
-      ? escaped.replace(/\$\{[^}]*\}/g, (m) => {
-          const hole = site.holes.find((h) => '${' + h.expr + '}' === m)
-          return hole ? `{${hole.index}}` : m
-        })
-      : ordinals
+  // The holes are checked as ordinals. Two of them can share one spelling
+  // (`${n}` twice, `{}` twice) and one can hold braces of its own, so they
+  // cannot be told apart in the bytes.
+  const forCheck = site.holes.length > 0 ? ordinals : escaped
   const decoded = unescapeFor(
     syntax,
     site.prefix !== undefined

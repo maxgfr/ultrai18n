@@ -44103,10 +44103,7 @@ function buildPatch(repo, site3, text, recover) {
     writeStart = start2;
     writeEnd = end;
   }
-  const forCheck = site3.holes.length === 0 ? escaped : site3.extractor === "ts-ast" ? escaped.replace(/\$\{[^}]*\}/g, (m) => {
-    const hole = site3.holes.find((h) => "${" + h.expr + "}" === m);
-    return hole ? `{${hole.index}}` : m;
-  }) : ordinals;
+  const forCheck = site3.holes.length > 0 ? ordinals : escaped;
   const decoded3 = unescapeFor(
     syntax,
     site3.prefix !== void 0 ? forCheck.slice((site3.prefix ?? "").length, forCheck.length - (site3.suffix ?? "").length).split("\n").map((l, i2) => i2 === 0 || !site3.linePrefix ? l : l.slice(site3.linePrefix.length)).join("\n") : forCheck,

@@ -218,6 +218,17 @@ describe('templates and holes', () => {
   })
 })
 
+describe('interpolations the check once refused', () => {
+  it('accepts a hole holding braces, and one expression used twice', async () => {
+    write('a.ts', 'export const a = `Bonjour ${n}, voici ${f({ count: c })} messages`\nexport const b = `Bonjour ${n}, êtes-vous ${n} ?`\n')
+    await translateFirst('a.ts', (v) => v.includes('messages'), 'Hello {0}, here are {1} messages')
+    await translateFirst('a.ts', (v) => v.includes('vous'), 'Hello {0}, are you {1}?')
+    expect(read('a.ts')).toBe(
+      'export const a = `Hello ${n}, here are ${f({ count: c })} messages`\nexport const b = `Hello ${n}, are you ${n}?`\n',
+    )
+  })
+})
+
 describe('safety', () => {
   it('is dry-run by default and touches nothing', async () => {
     write('a.ts', "export const a = 'Bonjour'\n")
