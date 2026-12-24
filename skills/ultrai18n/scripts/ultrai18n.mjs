@@ -47288,6 +47288,18 @@ function sync(opts) {
         });
         continue;
       }
+      const empty = (required ?? []).filter((c2) => !have2.get(c2).value.trim());
+      if (empty.length) {
+        tally3.missing++;
+        findings.push({
+          key: base,
+          locale,
+          class: "missing",
+          source: [...src.values()][0]?.value ?? "",
+          detail: `the ${empty.join(" and ")} form is there and its value is empty`
+        });
+        continue;
+      }
       const lost = familyProblem(src, have2);
       if (lost) {
         tally3["arity-mismatch"]++;

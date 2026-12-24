@@ -43,6 +43,15 @@ describe('missing translations', () => {
     expect(seen(r)).toEqual(['missing fr /a'])
   })
 
+  it('include an empty plural form', async () => {
+    const r = await run({
+      'locales/en.json': { n_one: '{{count}} file', n_other: '{{count}} files' },
+      'locales/de.json': { n_one: '', n_other: '{{count}} Dateien' },
+    }, 'de')
+    expect(seen(r)).toEqual(['missing de /n'])
+    expect(r.complete).toBe(false)
+  })
+
   it('include source text left in the target, whatever the detector makes of it', async () => {
     const en = { a: 'Save as', b: 'Settings', c: 'GitHub', d: 'Notifications' }
     const ar = await run({ 'locales/en.json': en, 'locales/ar.json': en }, 'ar')
