@@ -44071,9 +44071,11 @@ function buildPatch(repo, site3, text, recover) {
   const valueStart = start2 + (site3.valueSpan.start - site3.span.start);
   const valueEnd = end - (site3.span.end - site3.valueSpan.end);
   const asciiOnly = usesUnicodeEscapes(buf);
+  const blockIndent = syntax === "yaml-block" ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site3.raw)[1] : void 0;
   let escaped = escapeFor(syntax, text, {
     quote: site3.quote,
     asciiOnly,
+    ...blockIndent !== void 0 ? { blockIndent } : {},
     atLineStart: startsItsLine(buf, start2)
   });
   const ordinals = escaped;
@@ -44094,7 +44096,7 @@ function buildPatch(repo, site3, text, recover) {
   const decoded3 = unescapeFor(
     syntax,
     site3.prefix !== void 0 ? forCheck.slice((site3.prefix ?? "").length, forCheck.length - (site3.suffix ?? "").length).split("\n").map((l, i2) => i2 === 0 || !site3.linePrefix ? l : l.slice(site3.linePrefix.length)).join("\n") : forCheck,
-    { quote: site3.quote }
+    { quote: site3.quote, ...blockIndent !== void 0 ? { blockIndent } : {} }
   );
   if (decoded3 !== text && (!asciiOnly || syntax === "strings" || syntax === "properties")) {
     throw new Error(

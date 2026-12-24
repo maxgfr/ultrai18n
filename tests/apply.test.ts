@@ -108,6 +108,13 @@ describe('escaping', () => {
     expect(JSON.parse(read('a.json')).description).toBe('He said "hi"\\done')
   })
 
+  it('keeps the indentation of a YAML block scalar', async () => {
+    write('a.yml', 'body: |\n  Première ligne du message.\n\n  - un élément\n    - un autre\nend: 1\n')
+    await translateFirst('a.yml', (v) => v.includes('Première'), 'First line.\n\n- an item\n  - another')
+    // At column 0 the text would leave the block, and the file would not parse.
+    expect(read('a.yml')).toBe('body: |\n  First line.\n\n  - an item\n    - another\nend: 1\n')
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

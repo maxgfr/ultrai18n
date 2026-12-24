@@ -494,9 +494,11 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
   const valueEnd = end - (site.span.end - site.valueSpan.end)
 
   const asciiOnly = usesUnicodeEscapes(buf)
+  const blockIndent = syntax === 'yaml-block' ? /^(?:[ \t]*\r?\n)*([ \t]*)/.exec(site.raw)![1]! : undefined
   let escaped = escapeFor(syntax, text, {
     quote: site.quote,
     asciiOnly,
+    ...(blockIndent !== undefined ? { blockIndent } : {}),
     atLineStart: startsItsLine(buf, start),
   })
 
@@ -546,7 +548,7 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
           .map((l, i) => (i === 0 || !site.linePrefix ? l : l.slice(site.linePrefix.length)))
           .join('\n')
       : forCheck,
-    { quote: site.quote },
+    { quote: site.quote, ...(blockIndent !== undefined ? { blockIndent } : {}) },
   )
   if (decoded !== text && (!asciiOnly || syntax === 'strings' || syntax === 'properties')) {
     throw new Error(
