@@ -185,6 +185,7 @@ export function foldResults(results: BatchResult[], opts: FoldOptions): FoldRepo
   const byId = new Map(opts.groups.map((g) => [g.id, g]))
   const report: FoldReport = { accepted: [], rejected: [], refused: [], unknown: [], missing: [] }
 
+  const asked = opts.batches && new Set(opts.batches.flatMap((b) => b.items.map((i) => i.id)))
   const answered = new Set<string>()
   for (const result of results) {
     const batch = opts.batches?.find((b) => b.batchId === result.batchId)
@@ -198,7 +199,8 @@ export function foldResults(results: BatchResult[], opts: FoldOptions): FoldRepo
     const orphaned = opts.batches !== undefined && !batch
     for (const item of result.items) {
       const group = byId.get(item.id)
-      if (!group || orphaned) {
+      // So is the answer to a text that has since been excluded or settled.
+      if (!group || orphaned || (asked && !asked.has(item.id))) {
         report.unknown.push(item.id)
         continue
       }

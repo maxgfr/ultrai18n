@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { scan } from '../src/scan'
 import { plan } from '../src/plan'
 import { cmdApply, cmdPlan, runDir, writeJson } from '../src/commands'
-import { foldResults } from '../src/translate'
+import { buildBatches, foldResults } from '../src/translate'
 import { formatApply } from '../src/apply'
 import { commitAll, emptyRepo, removeRepo } from '../evals/isolate'
 
@@ -65,6 +65,25 @@ describe('planning again', () => {
       expect(fold.accepted).toHaveLength(1)
       expect(fold.rejected.map((r) => r.violations[0]!.message)).toEqual(['answered twice: keep one answer per item'])
       expect(fold.unknown).toEqual([item.id])
+    } finally {
+      removeRepo(repo)
+    }
+  })
+
+  it('leaves out the answer to a text excluded since', async () => {
+    const repo = emptyRepo('replan-excluded')
+    try {
+      writeFileSync(join(repo, 'a.ts'), "export const a = 'Delete the selected documents'\nexport const b = 'Open the saved documents'\n")
+      commitAll(repo)
+      const inventory = await scan({ repo, from: 'en', to: 'fr' })
+      const planned = plan(inventory)
+      const [kept, excluded] = planned.groups.map((g) => g.id)
+      planned.groups[1]!.status = 'skip'
+      const batches = buildBatches(planned.groups, { sourceLang: 'en', targetLang: 'fr', project: { name: 't' } })
+      const items = [{ id: kept!, text: 'Supprimer les documents' }, { id: excluded!, text: 'Ouvrir les documents' }]
+      const fold = foldResults([{ batchId: '000', items }], { groups: planned.groups, batches })
+      expect(fold.accepted.map((a) => a.groupId)).toEqual([kept])
+      expect(fold.unknown).toEqual([excluded])
     } finally {
       removeRepo(repo)
     }

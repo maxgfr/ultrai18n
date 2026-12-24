@@ -44769,6 +44769,7 @@ function digestOf(batch) {
 function foldResults(results, opts) {
   const byId = new Map(opts.groups.map((g) => [g.id, g]));
   const report = { accepted: [], rejected: [], refused: [], unknown: [], missing: [] };
+  const asked = opts.batches && new Set(opts.batches.flatMap((b) => b.items.map((i2) => i2.id)));
   const answered = /* @__PURE__ */ new Set();
   for (const result of results) {
     const batch = opts.batches?.find((b) => b.batchId === result.batchId);
@@ -44780,7 +44781,7 @@ function foldResults(results, opts) {
     const orphaned = opts.batches !== void 0 && !batch;
     for (const item of result.items) {
       const group = byId.get(item.id);
-      if (!group || orphaned) {
+      if (!group || orphaned || asked && !asked.has(item.id)) {
         report.unknown.push(item.id);
         continue;
       }
