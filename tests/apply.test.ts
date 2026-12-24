@@ -102,6 +102,12 @@ describe('escaping', () => {
     expect(read('a.yml')).toBe("label: 'Note: this matters'\n")
   })
 
+  it('quotes a YAML scalar that ends with a colon', async () => {
+    write('a.yml', 'label: Bonjour\n')
+    await translateFirst('a.yml', (v) => v === 'Bonjour', 'Account settings:')
+    expect(read('a.yml')).toBe("label: 'Account settings:'\n")
+  })
+
   it('escapes a JSON string per RFC 8259', async () => {
     write('a.json', '{"description": "Bonjour"}\n')
     await translateFirst('a.json', (v) => v === 'Bonjour', 'He said "hi"\\done')

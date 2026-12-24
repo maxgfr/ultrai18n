@@ -41602,7 +41602,7 @@ function spliceRustHoles(escaped, holes) {
 function needsYamlQuoting(text) {
   if (text === "") return true;
   if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(text)) return true;
-  if (/:\s|\s#/.test(text)) return true;
+  if (/:(?:\s|$)|\s#/.test(text)) return true;
   if (/^(y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF|null|Null|NULL|~)$/.test(text)) return true;
   if (/^[\d.+-]/.test(text) && !Number.isNaN(Number(text))) return true;
   if (/^\s|\s$/.test(text)) return true;
