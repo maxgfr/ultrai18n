@@ -1,3 +1,31 @@
+## [1.4.12](https://github.com/maxgfr/ultrai18n/compare/v1.4.11...v1.4.12) (2026-12-24)
+
+
+### Bug Fixes
+
+* **apply:** accept a backslash followed by an n, an r or a t ([36be07e](https://github.com/maxgfr/ultrai18n/commit/36be07e3d8fbde46a4e83858a37ea6c04a22fbdb))
+* **apply:** accept a template whose hole holds braces or comes twice ([6855caf](https://github.com/maxgfr/ultrai18n/commit/6855caf69ac4d8e36d224089ffd5abb71db0f7a2))
+* **apply:** count a file to be written as dirty even inside the run directory ([266af52](https://github.com/maxgfr/ultrai18n/commit/266af526f4cec41595b04a009f8a98bfcdf1ce11))
+* **apply:** escape a Markdown marker only where it opens a block ([f641bb3](https://github.com/maxgfr/ultrai18n/commit/f641bb37356c9bb8ff2ebc04b089dba81a715cd8))
+* **apply:** escape a single-quoted JSON5 string for its own quote ([24583c1](https://github.com/maxgfr/ultrai18n/commit/24583c17a3076cde24251919ede1d6264d563417))
+* **apply:** hold back every group that shares a file with a refused one ([32b8cf6](https://github.com/maxgfr/ultrai18n/commit/32b8cf6a28251ad414c7a56069b9974d733a73a2))
+* **apply:** keep the entities an HTML text already has ([3249de8](https://github.com/maxgfr/ultrai18n/commit/3249de8cbd4de71fa26afe66b174f093914594d7))
+* **apply:** keep the escapes of a CSS string ([d5860f9](https://github.com/maxgfr/ultrai18n/commit/d5860f907ab76113f4f47edf666044932acc1c61))
+* **apply:** keep the indentation of a YAML block scalar ([ca5bce1](https://github.com/maxgfr/ultrai18n/commit/ca5bce120c497d7c3757783e4c14bb8996378222))
+* **apply:** keep the lines and the escapes of a TOML multi-line string ([9e322e7](https://github.com/maxgfr/ultrai18n/commit/9e322e79a4fe001bc491637d5f080d9148fe1467))
+* **apply:** keep the placeables and the indentation of a Fluent message ([580bfde](https://github.com/maxgfr/ultrai18n/commit/580bfdee6af12df2abb230a3f79676d37a2a49a9))
+* **apply:** never follow a moved text to a key or into another text ([bb09194](https://github.com/maxgfr/ultrai18n/commit/bb0919479f47006f3dc51d1237f48341a55c65a7))
+* **apply:** quote a YAML scalar that ends with a colon ([66fd8b2](https://github.com/maxgfr/ultrai18n/commit/66fd8b2b352169e675835d52bf8d94dd96d13fa4))
+* **apply:** refuse a new plural key the file already has ([0c8523b](https://github.com/maxgfr/ultrai18n/commit/0c8523be0aa15ec712c69cb0a10279a1d8bd700c))
+* **apply:** write a line break in a quoted YAML scalar as an escape ([3c82c08](https://github.com/maxgfr/ultrai18n/commit/3c82c0824aae2ab60d0e63d0c352f6a335d51ba5))
+* **apply:** write a raw Python string without doubling its backslashes ([35a1149](https://github.com/maxgfr/ultrai18n/commit/35a11492f1e6b8de53468284f1c56d9cb5fff8d1))
+* **apply:** write both halves of an emoji as escapes ([d878213](https://github.com/maxgfr/ultrai18n/commit/d87821388532c793f335e740dda339a85a1c5940))
+* **locale:** read a script written in capitals ([6d50702](https://github.com/maxgfr/ultrai18n/commit/6d507028434ea35d93fba35977d334613bfb21fa))
+* **scan:** end a Fluent message that holds a literal brace where it ends ([3cb5ad0](https://github.com/maxgfr/ultrai18n/commit/3cb5ad0b6d193fdd0b6704fed96d4e618f78346f))
+* **scan:** keep the characters a JSX attribute writes as entities ([4f1ab40](https://github.com/maxgfr/ultrai18n/commit/4f1ab40e840a09a17c891472a371b2dce174f8c2))
+* **sync:** report a plural form left empty ([a109d11](https://github.com/maxgfr/ultrai18n/commit/a109d119a7aaffccd3bd8a995307eb780b9c8aa0))
+* **translate:** leave out the answer to a text excluded since ([5d90a03](https://github.com/maxgfr/ultrai18n/commit/5d90a03063a41a368f08d07df9441ab4cebb9251))
+
 ## [1.4.11](https://github.com/maxgfr/ultrai18n/compare/v1.4.10...v1.4.11) (2026-12-23)
 
 
