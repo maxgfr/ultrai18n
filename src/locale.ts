@@ -7,7 +7,7 @@
  * read without its region is worse than one not read at all: the file then
  * belongs to every locale, and a run into Brazilian Portuguese rewrites it.
  */
-const SCRIPT = '(?:[A-Z][a-z]{3}|arab|cyrl|deva|hans|hant|latn)'
+const SCRIPT = '(?:[A-Z][a-z]{3}|arab|cyrl|deva|hans|hant|latn|ARAB|CYRL|DEVA|HANS|HANT|LATN)'
 const TAG = `((?:[a-z]{2,3}|[A-Z]{2})(?:[-_]${SCRIPT})?(?:[-_](?:[A-Za-z]{2}|\\d{3}))?)`
 const DIR = '(?:locales?|i18n|langs?|translations|messages)'
 const DATA = '(?:jsonc?|ya?ml|arb|ftl|pot?|properties|strings|toml)'

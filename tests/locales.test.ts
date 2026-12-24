@@ -39,6 +39,7 @@ describe('catalogPath', () => {
     ['locale/pt_BR/LC_MESSAGES/app.po', 'pt-BR', 'locale/*/LC_MESSAGES/app.po'],
     ['public/_locales/zh_TW/messages.json', 'zh-TW', 'public/_locales/*/messages.json'],
     ['messages/zh-Hant.json', 'zh-Hant', 'messages/*.json'],
+    ['locales/zh-HANT.json', 'zh-Hant', 'locales/*.json'],
     ['messages/es-419.json', 'es-419', 'messages/*.json'],
     ['locales/fil.json', 'fil', 'locales/*.json'],
     ['app/res/values-pt-rBR/strings.xml', 'pt-BR', 'app/res/values-*/strings.xml'],

@@ -39588,7 +39588,7 @@ function isCognate(value) {
 }
 
 // src/locale.ts
-var SCRIPT = "(?:[A-Z][a-z]{3}|arab|cyrl|deva|hans|hant|latn)";
+var SCRIPT = "(?:[A-Z][a-z]{3}|arab|cyrl|deva|hans|hant|latn|ARAB|CYRL|DEVA|HANS|HANT|LATN)";
 var TAG = `((?:[a-z]{2,3}|[A-Z]{2})(?:[-_]${SCRIPT})?(?:[-_](?:[A-Za-z]{2}|\\d{3}))?)`;
 var DIR = "(?:locales?|i18n|langs?|translations|messages)";
 var DATA = "(?:jsonc?|ya?ml|arb|ftl|pot?|properties|strings|toml)";
