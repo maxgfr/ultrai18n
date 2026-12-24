@@ -34707,7 +34707,7 @@ function escapeRaw(syntax, text, opts) {
     case "jsx-text":
       return text.replace(/[{}]/g, (c2) => c2 === "{" ? "&#123;" : "&#125;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     case "json-string":
-      return JSON.stringify(text).slice(1, -1);
+      return opts.quote === "'" ? JSON.stringify(text).slice(1, -1).replace(/\\[\s\S]|'/g, (m) => m === "'" ? "\\'" : m === '\\"' ? '"' : m) : JSON.stringify(text).slice(1, -1);
     case "yaml-scalar":
       if (opts.quote === '"') {
         return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
@@ -34893,7 +34893,8 @@ function unescapeFor(syntax, text, opts = {}) {
       return unescapeBackslashes(text);
     case "json-string":
       try {
-        return JSON.parse(`"${text}"`);
+        const body2 = opts.quote === "'" ? text.replace(/\\[\s\S]|"/g, (m) => m === '"' ? '\\"' : m === "\\'" ? "'" : m) : text;
+        return JSON.parse(`"${body2}"`);
       } catch {
         return text;
       }

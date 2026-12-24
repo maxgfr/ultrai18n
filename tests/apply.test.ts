@@ -193,6 +193,12 @@ describe('escaping', () => {
     expect(read('a.json')).toContain('"Save \\ud83d\\ude00"')
   })
 
+  it('escapes a single-quoted JSON5 string for its own quote', async () => {
+    write('a.json5', "{'description': 'Tout effacer'}\n")
+    await translateFirst('a.json5', (v) => v === 'Tout effacer', 'C\'est "fini"\\ok')
+    expect(read('a.json5')).toBe("{'description': 'C\\'est \"fini\"\\\\ok'}\n")
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

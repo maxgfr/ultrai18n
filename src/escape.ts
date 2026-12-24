@@ -200,7 +200,10 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       return text.replace(/[{}]/g, (c) => (c === '{' ? '&#123;' : '&#125;')).replace(/</g, '&lt;').replace(/>/g, '&gt;')
     case 'json-string':
       // RFC 8259, minus the surrounding quotes JSON.stringify would add.
-      return JSON.stringify(text).slice(1, -1)
+      // JSON5 has single-quoted strings too, where the other quote is escaped.
+      return opts.quote === "'"
+        ? JSON.stringify(text).slice(1, -1).replace(/\\[\s\S]|'/g, (m) => (m === "'" ? "\\'" : m === '\\"' ? '"' : m))
+        : JSON.stringify(text).slice(1, -1)
     case 'yaml-scalar':
       if (opts.quote === '"') {
         return text
@@ -482,7 +485,10 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
       return unescapeBackslashes(text)
     case 'json-string':
       try {
-        return JSON.parse(`"${text}"`) as string
+        const body = opts.quote === "'"
+          ? text.replace(/\\[\s\S]|"/g, (m) => (m === '"' ? '\\"' : m === "\\'" ? "'" : m))
+          : text
+        return JSON.parse(`"${body}"`) as string
       } catch {
         return text
       }
