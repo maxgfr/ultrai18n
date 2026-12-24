@@ -29,7 +29,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { readTextEx } from './text'
 import { formatTokens } from './placeholders'
 import type { Inventory, Site } from './types'
-import { escapeFor, unescapeFor, syntaxFor, spliceHoles, UnknownSyntaxError, type HostSyntax } from './escape'
+import { escapeFor, unescapeFor, syntaxFor, spliceHoles, HOST_SPELLED, UnknownSyntaxError, type HostSyntax } from './escape'
 
 export interface Translation {
   /** Site id. */
@@ -550,7 +550,8 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
       : forCheck,
     { quote: site.quote, ...(blockIndent !== undefined ? { blockIndent } : {}) },
   )
-  if (decoded !== text && (!asciiOnly || syntax === 'strings' || syntax === 'properties')) {
+  const meant = HOST_SPELLED.has(syntax) ? unescapeFor(syntax, text, { quote: site.quote }) : text
+  if (decoded !== meant && (!asciiOnly || syntax === 'strings' || syntax === 'properties')) {
     throw new Error(
       `escaping ${site.file}:${site.line} as ${syntax} did not round-trip: wrote ${JSON.stringify(escaped)}, read back ${JSON.stringify(decoded)}`,
     )

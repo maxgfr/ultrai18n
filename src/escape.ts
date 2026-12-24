@@ -144,6 +144,17 @@ export interface EscapeOptions {
   atLineStart?: boolean
 }
 
+/** An `&` that opens no entity. The extractor keeps entities as written. */
+const BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g
+
+/**
+ * Syntaxes whose sites hold the text as the file spells it, not decoded.
+ *
+ * Two spellings of one text are then equal, so a round trip is compared after
+ * decoding both sides.
+ */
+export const HOST_SPELLED: ReadonlySet<HostSyntax> = new Set<HostSyntax>(['html-text', 'html-attr'])
+
 /**
  * Produce the bytes to write for `text` inside `syntax`.
  *
@@ -197,11 +208,11 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
       // visible `\**bold**`, which is the same class of damage in miniature.
       return opts.atLineStart === false ? text : text.replace(/^(\s*)([#>*+-]|\d+[.)])/, '$1\\$2')
     case 'html-text':
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      return text.replace(BARE_AMPERSAND, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     case 'html-attr':
       return opts.quote === "'"
-        ? text.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;')
-        : text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+        ? text.replace(BARE_AMPERSAND, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;')
+        : text.replace(BARE_AMPERSAND, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
     case 'css-comment':
     case 'block-comment':
       // `*/` inside a block comment terminates it early and the rest of the

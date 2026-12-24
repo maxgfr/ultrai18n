@@ -41462,6 +41462,8 @@ function syntaxFor(site3) {
       throw new UnknownSyntaxError(`no escaper for extractor "${site3.extractor}"`);
   }
 }
+var BARE_AMPERSAND = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#[xX][0-9a-fA-F]+);)/g;
+var HOST_SPELLED = /* @__PURE__ */ new Set(["html-text", "html-attr"]);
 function escapeFor(syntax, text, opts = {}) {
   const out2 = escapeRaw(syntax, text, opts);
   return opts.asciiOnly ? toAscii(out2, syntax) : out2;
@@ -41492,9 +41494,9 @@ function escapeRaw(syntax, text, opts) {
     case "md-text":
       return opts.atLineStart === false ? text : text.replace(/^(\s*)([#>*+-]|\d+[.)])/, "$1\\$2");
     case "html-text":
-      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return text.replace(BARE_AMPERSAND, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     case "html-attr":
-      return opts.quote === "'" ? text.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;") : text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      return opts.quote === "'" ? text.replace(BARE_AMPERSAND, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;") : text.replace(BARE_AMPERSAND, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     case "css-comment":
     case "block-comment":
       return text.replace(/\*\//g, "*\\/");
@@ -44098,7 +44100,8 @@ function buildPatch(repo, site3, text, recover) {
     site3.prefix !== void 0 ? forCheck.slice((site3.prefix ?? "").length, forCheck.length - (site3.suffix ?? "").length).split("\n").map((l, i2) => i2 === 0 || !site3.linePrefix ? l : l.slice(site3.linePrefix.length)).join("\n") : forCheck,
     { quote: site3.quote, ...blockIndent !== void 0 ? { blockIndent } : {} }
   );
-  if (decoded3 !== text && (!asciiOnly || syntax === "strings" || syntax === "properties")) {
+  const meant = HOST_SPELLED.has(syntax) ? unescapeFor(syntax, text, { quote: site3.quote }) : text;
+  if (decoded3 !== meant && (!asciiOnly || syntax === "strings" || syntax === "properties")) {
     throw new Error(
       `escaping ${site3.file}:${site3.line} as ${syntax} did not round-trip: wrote ${JSON.stringify(escaped)}, read back ${JSON.stringify(decoded3)}`
     );

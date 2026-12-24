@@ -115,6 +115,15 @@ describe('escaping', () => {
     expect(read('a.yml')).toBe('body: |\n  First line.\n\n  - an item\n    - another\nend: 1\n')
   })
 
+  it('keeps the entities an HTML text already has', async () => {
+    write('a.html', '<p>Les prix &amp; les offres : 3&nbsp;euros</p><img alt="L&#39;image du produit">\n')
+    await translateFirst('a.html', (v) => v.includes('offres'), 'Prices &amp; deals: 3&nbsp;euros, R&D <b>')
+    await translateFirst('a.html', (v) => v.includes('image'), 'The product&#39;s image')
+    expect(read('a.html')).toBe(
+      '<p>Prices &amp; deals: 3&nbsp;euros, R&amp;D &lt;b&gt;</p><img alt="The product&#39;s image">\n',
+    )
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",
