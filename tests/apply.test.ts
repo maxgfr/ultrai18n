@@ -137,6 +137,17 @@ describe('escaping', () => {
     )
   })
 
+  it('writes a raw Python string without doubling its backslashes', async () => {
+    write('a.py', 'def f():\n    r"""Calcule la valeur de :math:`\\alpha`."""\n')
+    const { inv } = await translateFirst('a.py', (v) => v.includes('Calcule'), 'Computes :math:`\\alpha`.')
+    expect(read('a.py')).toBe('def f():\n    r"""Computes :math:`\\alpha`."""\n')
+    // A raw string cannot hold its own delimiter, so nothing is written.
+    const site = inv.sites.find((s) => s.value.includes('Calcule'))!
+    write('a.py', 'def f():\n    r"""Calcule la valeur de :math:`\\alpha`."""\n')
+    const report = apply({ repo, inventory: inv, translations: [{ id: site.id, text: 'Say """hi"""' }], write: true })
+    expect(report.sites).toMatchObject({ applied: 0, refused: 1 })
+  })
+
   it('round-trips every escaper over a nasty corpus', () => {
     const corpus = [
       "Oui, c'est fini",

@@ -41447,6 +41447,7 @@ function syntaxFor(site3) {
     case "dockerfile":
       return site3.kind === "comment" ? "line-comment" : "dockerfile-value";
     case "python-ast":
+      if (site3.quote && /^[a-z]*r[a-z]*["']/i.test(site3.raw)) return "py-raw";
       if (site3.quote === '"""' || site3.quote === "'''") return "py-triple";
       if (site3.kind === "comment") return "line-comment";
       return site3.quote === '"' ? "js-double" : "js-single";
@@ -41520,6 +41521,15 @@ function escapeRaw(syntax, text, opts) {
       const delimiter = opts.quote === "'''" ? "'''" : '"""';
       const q = delimiter[0];
       return text.replace(/\\/g, "\\\\").split(delimiter).join(`\\${q}\\${q}\\${q}`).replace(new RegExp(`\\${q}$`), `\\${q}`);
+    }
+    case "py-raw": {
+      const quote = opts.quote ?? '"';
+      const bare = text.replace(/\\[\s\S]/g, "");
+      const ends = bare.includes(quote) || bare.endsWith("\\") || bare.endsWith(quote[0]);
+      if (ends || quote.length === 1 && /[\r\n]/.test(text)) {
+        throw new Error(`a raw string delimited by ${quote} has no escapes, so it cannot hold this text`);
+      }
+      return text;
     }
     case "sql-string":
       return text.replace(/'/g, "''").replace(/\r?\n/g, " ");
@@ -41678,6 +41688,7 @@ function unescapeFor(syntax, text, opts = {}) {
         const simple = { n: "\n", r: "\r", t: "	", "0": "\0" };
         return simple[esc] ?? esc;
       });
+    case "py-raw":
     case "rust-raw":
     case "rust-block-comment":
       return text;

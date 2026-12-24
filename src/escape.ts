@@ -39,6 +39,8 @@ export type HostSyntax =
    * closing delimiter itself.
    */
   | 'py-triple'
+  /** `r"…"`: no escape at all, and a backslash still keeps the quote after it. */
+  | 'py-raw'
   | 'sql-string'
   | 'rust-string'
   /** No escape mechanism at all; the delimiter is the only thing it cannot hold. */
@@ -105,6 +107,7 @@ export function syntaxFor(site: {
       // inside it is legal — so it must not go to `line-comment`, which folds
       // newlines to spaces. The quote is what decides, exactly as it does for
       // TypeScript.
+      if (site.quote && /^[a-z]*r[a-z]*["']/i.test(site.raw)) return 'py-raw'
       if (site.quote === '"""' || site.quote === "'''") return 'py-triple'
       if (site.kind === 'comment') return 'line-comment'
       return site.quote === '"' ? 'js-double' : 'js-single'
@@ -256,6 +259,15 @@ function escapeRaw(syntax: HostSyntax, text: string, opts: EscapeOptions): strin
         .split(delimiter)
         .join(`\\${q}\\${q}\\${q}`)
         .replace(new RegExp(`\\${q}$`), `\\${q}`)
+    }
+    case 'py-raw': {
+      const quote = opts.quote ?? '"'
+      const bare = text.replace(/\\[\s\S]/g, '')
+      const ends = bare.includes(quote) || bare.endsWith('\\') || bare.endsWith(quote[0]!)
+      if (ends || (quote.length === 1 && /[\r\n]/.test(text))) {
+        throw new Error(`a raw string delimited by ${quote} has no escapes, so it cannot hold this text`)
+      }
+      return text
     }
     case 'sql-string':
       // Standard SQL has exactly one escape and it is doubling the quote. There
@@ -487,6 +499,7 @@ export function unescapeFor(syntax: HostSyntax, text: string, opts: EscapeOption
         const simple: Record<string, string> = { n: '\n', r: '\r', t: '\t', '0': '\0' }
         return simple[esc] ?? esc
       })
+    case 'py-raw':
     case 'rust-raw':
     case 'rust-block-comment':
       return text
