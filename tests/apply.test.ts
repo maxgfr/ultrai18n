@@ -323,6 +323,21 @@ describe('safety', () => {
     expect(read('a.ts')).toBe("// a new line above\nexport const a = 'Hello'\n")
   })
 
+  it('never follows a JSON or YAML text to a place that is not a text of its own', async () => {
+    write('a.json', '{"title": "Bonjour"}\n')
+    write('a.yml', 'title: Bonjour\n')
+    const inv = await scan({ repo, from: 'fr', to: 'en' })
+    const translations = inv.sites.filter((s) => s.value === 'Bonjour').map((s) => ({ id: s.id, text: 'Hello' }))
+    expect(translations).toHaveLength(2)
+    // A key now, and the start of a longer text.
+    write('a.json', '{"title": "Salut",\n  "Bonjour": "x"}\n')
+    write('a.yml', '# changed\ntitle: Bonjour à tous\n')
+    expect(apply({ repo, inventory: inv, translations, write: true }).sites).toMatchObject({ applied: 0, refused: 2 })
+    write('a.json', '{"id": 1,\n  "title": "Bonjour"}\n')
+    write('a.yml', '# changed\ntitle: Bonjour\n')
+    expect(apply({ repo, inventory: inv, translations, write: true }).sites).toMatchObject({ applied: 2, recovered: 2 })
+  })
+
   it('refuses when the text moved but occurs more than once', async () => {
     write('a.ts', "export const a = 'Bonjour'\n")
     const inv = await scan({ repo, from: 'fr', to: 'en' })

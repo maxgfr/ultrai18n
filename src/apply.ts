@@ -479,7 +479,7 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
     }
     const needle = Buffer.from(site.raw, 'utf8')
     const found = allIndexesOf(buf, needle)
-    if (found.length === 1) {
+    if (found.length === 1 && isTextAt(site, buf, found[0]!)) {
       // Lines were inserted above. The site is where it always was, relative to
       // its own text, so following it is a fact rather than a guess.
       const delta = found[0]! - start
@@ -490,6 +490,8 @@ function buildPatch(repo: string, site: Site, text: string, recover: boolean): P
       throw new Error(
         found.length === 0
           ? `drift at ${site.file}:${site.line} — the recorded text is no longer in the file`
+          : found.length === 1
+          ? `drift at ${site.file}:${site.line} — the recorded text is now a key or part of another text`
           : `drift at ${site.file}:${site.line} — the recorded text occurs ${found.length} times, so its position is ambiguous`,
       )
     }
@@ -627,6 +629,17 @@ function buildInsertion(repo: string, site: Site, insertions: Insertion[]): Patc
     writes: ordered.length,
     inserted: true,
   }
+}
+
+/**
+ * Is the text found at `at` still a text by itself?
+ *
+ * In JSON and YAML the same bytes can be a key, or the start of a longer value.
+ */
+function isTextAt(site: Site, buf: Buffer, at: number): boolean {
+  if (!/\.(?:json[c5]?|webmanifest|arb|xcstrings|ya?ml)$/i.test(site.file)) return true
+  if (site.extractor !== 'json' && site.extractor !== 'yaml') return true
+  return dataSites(site, buf).some((s) => s.kind === site.kind && s.span.start === at && s.raw === site.raw)
 }
 
 /** What a JSON or YAML file holds now, read again. */

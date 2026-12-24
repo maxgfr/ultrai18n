@@ -44125,14 +44125,14 @@ function buildPatch(repo, site3, text, recover) {
     }
     const needle = Buffer.from(site3.raw, "utf8");
     const found = allIndexesOf(buf, needle);
-    if (found.length === 1) {
+    if (found.length === 1 && isTextAt(site3, buf, found[0])) {
       const delta = found[0] - start2;
       start2 += delta;
       end += delta;
       recovered = true;
     } else {
       throw new Error(
-        found.length === 0 ? `drift at ${site3.file}:${site3.line} \u2014 the recorded text is no longer in the file` : `drift at ${site3.file}:${site3.line} \u2014 the recorded text occurs ${found.length} times, so its position is ambiguous`
+        found.length === 0 ? `drift at ${site3.file}:${site3.line} \u2014 the recorded text is no longer in the file` : found.length === 1 ? `drift at ${site3.file}:${site3.line} \u2014 the recorded text is now a key or part of another text` : `drift at ${site3.file}:${site3.line} \u2014 the recorded text occurs ${found.length} times, so its position is ambiguous`
       );
     }
   }
@@ -44221,6 +44221,11 @@ ${indent}${ins.key}: "${escaped}"`;
     writes: ordered2.length,
     inserted: true
   };
+}
+function isTextAt(site3, buf, at) {
+  if (!/\.(?:json[c5]?|webmanifest|arb|xcstrings|ya?ml)$/i.test(site3.file)) return true;
+  if (site3.extractor !== "json" && site3.extractor !== "yaml") return true;
+  return dataSites(site3, buf).some((s) => s.kind === site3.kind && s.span.start === at && s.raw === site3.raw);
 }
 function dataSites(site3, buf) {
   const text = buf.toString("utf8");
